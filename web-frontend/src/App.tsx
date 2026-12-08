@@ -9,6 +9,7 @@ import { RulesPage } from './features/rules/RulesPage';
 import { UsersPage } from './features/users/UsersPage';
 import { DashboardPage } from './features/analytics/DashboardPage';
 import { ReportsPage } from './features/analytics/ReportsPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 
 export function App() {
   return (
@@ -82,7 +83,7 @@ export function App() {
           path="/settings"
           element={
             <ProtectedRoute screenKey="settings">
-              <UsersPage defaultTab="matrix" />
+              <SettingsPage />
             </ProtectedRoute>
           }
         />

@@ -6,6 +6,8 @@ import app.bringover.domain.lead.timeline.InteractionType;
 import app.bringover.domain.lead.timeline.LeadInteraction;
 import app.bringover.domain.lead.timeline.LeadInteractionRepository;
 import app.bringover.domain.lead.timeline.TimelineService;
+import app.bringover.domain.notification.NotificationEvent;
+import app.bringover.domain.notification.RealtimeNotificationService;
 import app.bringover.domain.rules.BusinessRule;
 import app.bringover.domain.rules.BusinessRuleRepository;
 import app.bringover.domain.rules.LeadRoutingService;
@@ -15,6 +17,7 @@ import app.bringover.domain.rules.RuleConditionEvaluator;
 import app.bringover.domain.user.User;
 import app.bringover.domain.user.UserRepository;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -42,7 +45,7 @@ public class SlaMonitorService {
 
     private static final Logger log = LoggerFactory.getLogger(SlaMonitorService.class);
 
-    public record SlaSweepResult(int breachedCount, int reassignedCount, int escalatedCount) {
+    public record SlaSweepResult(int breachedCount, int reassignedCount, int escalatedCount, int warningsSent) {
     }
 
     private final LeadRepository leadRepository;
@@ -53,9 +56,11 @@ public class SlaMonitorService {
     private final RuleConditionEvaluator conditionEvaluator;
     private final LeadRoutingService routingService;
     private final TimelineService timeline;
+    private final RealtimeNotificationService notificationService;
     private final Clock clock;
     private final boolean automationEnabled;
     private final long defaultSlaMinutes;
+    private final long defaultWarningMinutes;
     private final int defaultMaxReassignments;
 
     public SlaMonitorService(
@@ -67,9 +72,11 @@ public class SlaMonitorService {
             RuleConditionEvaluator conditionEvaluator,
             LeadRoutingService routingService,
             TimelineService timeline,
+            RealtimeNotificationService notificationService,
             Clock clock,
             @Value("${app.automation.enabled:true}") boolean automationEnabled,
             @Value("${app.leads.default-sla-minutes:60}") long defaultSlaMinutes,
+            @Value("${app.automation.sla-warning-minutes:15}") long defaultWarningMinutes,
             @Value("${app.automation.default-max-reassignments:3}") int defaultMaxReassignments
     ) {
         this.leadRepository = leadRepository;
@@ -80,9 +87,11 @@ public class SlaMonitorService {
         this.conditionEvaluator = conditionEvaluator;
         this.routingService = routingService;
         this.timeline = timeline;
+        this.notificationService = notificationService;
         this.clock = clock;
         this.automationEnabled = automationEnabled;
         this.defaultSlaMinutes = defaultSlaMinutes;
+        this.defaultWarningMinutes = defaultWarningMinutes;
         this.defaultMaxReassignments = defaultMaxReassignments;
     }
 
@@ -102,9 +111,11 @@ public class SlaMonitorService {
     @Transactional
     public SlaSweepResult processBreachedSlas() {
         Instant now = Instant.now(clock);
+        int warningsSent = sendSlaWarnings(now);
+
         List<Lead> breached = leadRepository.findSlaBreachedLeads(now);
         if (breached.isEmpty()) {
-            return new SlaSweepResult(0, 0, 0);
+            return new SlaSweepResult(0, 0, 0, warningsSent);
         }
 
         List<BusinessRule> slaRules = ruleRepository
@@ -156,6 +167,7 @@ public class SlaMonitorService {
                     lead.setAssignedAt(now);
                     lead.setReassignmentCount(lead.getReassignmentCount() + 1);
                     lead.setSlaDeadlineAt(now.plus(timeoutMinutes, ChronoUnit.MINUTES));
+                    lead.setSlaWarningSentAt(null);
                     leadRepository.save(lead);
 
                     nextBroker.setLastAssignedAt(now);
@@ -175,6 +187,34 @@ public class SlaMonitorService {
                             reassignMeta
                     );
                     recordSlaAuditJob(lead, matchedRule, now, "REASSIGNED", reassignMeta);
+
+                    if (previousBroker != null) {
+                        notificationService.notifyUser(
+                                previousBroker.getId(),
+                                new NotificationEvent(
+                                        "SLA_BREACHED",
+                                        "SLA expirado: " + lead.getFullName(),
+                                        "O lead foi reatribuído automaticamente para outro corretor por falta de 1º contato.",
+                                        lead.getId(),
+                                        previousBroker.getId(),
+                                        now,
+                                        reassignMeta
+                                )
+                        );
+                    }
+                    notificationService.notifyUser(
+                            nextBroker.getId(),
+                            new NotificationEvent(
+                                    "SLA_REASSIGNED",
+                                    "Lead reatribuído para você: " + lead.getFullName(),
+                                    "Faça o 1º contato dentro de " + timeoutMinutes + " minutos.",
+                                    lead.getId(),
+                                    nextBroker.getId(),
+                                    now,
+                                    reassignMeta
+                            )
+                    );
+
                     reassigned++;
                     didReassign = true;
                 }
@@ -186,7 +226,33 @@ public class SlaMonitorService {
             }
         }
 
-        return new SlaSweepResult(breached.size(), reassigned, escalated);
+        return new SlaSweepResult(breached.size(), reassigned, escalated, warningsSent);
+    }
+
+    private int sendSlaWarnings(Instant now) {
+        Instant horizon = now.plus(defaultWarningMinutes, ChronoUnit.MINUTES);
+        List<Lead> approaching = leadRepository.findLeadsApproachingSla(now, horizon);
+        for (Lead lead : approaching) {
+            User broker = lead.getAssignedBroker();
+            if (broker == null) continue;
+            long remaining = Math.max(1, Duration.between(now, lead.getSlaDeadlineAt()).toMinutes());
+            lead.setSlaWarningSentAt(now);
+            leadRepository.save(lead);
+
+            notificationService.notifyUser(
+                    broker.getId(),
+                    new NotificationEvent(
+                            "SLA_WARNING",
+                            "SLA próximo do vencimento: " + lead.getFullName(),
+                            "Faltam " + remaining + " min para o 1º contato antes da reatribuição automática.",
+                            lead.getId(),
+                            broker.getId(),
+                            now,
+                            Map.of("remainingMinutes", remaining, "slaDeadlineAt", lead.getSlaDeadlineAt().toString())
+                    )
+            );
+        }
+        return approaching.size();
     }
 
     private void escalateToManager(
@@ -207,6 +273,7 @@ public class SlaMonitorService {
         }
         // Clear SLA deadline so escalation doesn't loop every minute
         lead.setSlaDeadlineAt(null);
+        lead.setSlaWarningSentAt(null);
         leadRepository.save(lead);
 
         Map<String, Object> meta = new LinkedHashMap<>();
@@ -219,6 +286,21 @@ public class SlaMonitorService {
                 : "SLA esgotado sem corretor elegível ou gerente de fallback configurado.";
         timeline.record(lead, null, InteractionType.REASSIGNED, desc, meta);
         recordSlaAuditJob(lead, matchedRule, now, "ESCALATED", meta);
+
+        if (manager != null) {
+            notificationService.notifyUser(
+                    manager.getId(),
+                    new NotificationEvent(
+                            "SLA_ESCALATED",
+                            "Escalonamento de SLA: " + lead.getFullName(),
+                            "O lead esgotou o limite de reatribuições de SLA e foi escalado para você.",
+                            lead.getId(),
+                            manager.getId(),
+                            now,
+                            meta
+                    )
+            );
+        }
     }
 
     private void recordSlaAuditJob(

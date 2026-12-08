@@ -8,14 +8,14 @@ import app.bringover.domain.lead.timeline.InteractionType;
 import app.bringover.domain.lead.timeline.TimelineService;
 import app.bringover.domain.notification.NotificationEvent;
 import app.bringover.domain.notification.RealtimeNotificationService;
+import app.bringover.domain.settings.PlatformSettings;
+import app.bringover.domain.settings.PlatformSettingsService;
 import app.bringover.domain.user.AvailabilityStatus;
 import app.bringover.domain.user.Role;
 import app.bringover.domain.user.User;
 import app.bringover.domain.user.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,8 +47,8 @@ public class LeadRoutingService {
     private final UserRepository userRepository;
     private final TimelineService timeline;
     private final RealtimeNotificationService notificationService;
+    private final PlatformSettingsService settingsService;
     private final Clock clock;
-    private final long defaultSlaMinutes;
 
     public LeadRoutingService(
             BusinessRuleRepository ruleRepository,
@@ -57,8 +57,8 @@ public class LeadRoutingService {
             UserRepository userRepository,
             TimelineService timeline,
             RealtimeNotificationService notificationService,
-            Clock clock,
-            @Value("${app.leads.default-sla-minutes:60}") long defaultSlaMinutes
+            PlatformSettingsService settingsService,
+            Clock clock
     ) {
         this.ruleRepository = ruleRepository;
         this.conditionEvaluator = conditionEvaluator;
@@ -66,8 +66,8 @@ public class LeadRoutingService {
         this.userRepository = userRepository;
         this.timeline = timeline;
         this.notificationService = notificationService;
+        this.settingsService = settingsService;
         this.clock = clock;
-        this.defaultSlaMinutes = defaultSlaMinutes;
     }
 
     @EventListener
@@ -82,6 +82,15 @@ public class LeadRoutingService {
 
     @Transactional
     public Optional<User> routeLead(Lead lead) {
+        Instant now = Instant.now(clock);
+        PlatformSettings settings = settingsService.getEntity();
+        boolean withinWindow = settingsService.isWithinRoutingWindow(settings, now);
+        if (!withinWindow && !settings.isAllowAfterHoursIfOnline()) {
+            log.debug("Lead {} queued: outside platform routing window ({}-{}) and after-hours dispatch is disabled.",
+                    lead.getId(), settings.getRoutingWindowStart(), settings.getRoutingWindowEnd());
+            return Optional.empty();
+        }
+
         List<BusinessRule> rules = ruleRepository
                 .findAllByRuleCategoryAndActiveTrueOrderByPriorityAscIdAsc(RuleCategory.ROUTING);
 
@@ -99,20 +108,18 @@ public class LeadRoutingService {
 
             List<Long> candidateIds = extractLongList(actions.get("target_user_ids"));
             Map<Long, Integer> weights = extractWeights(actions.get("weights"));
-            boolean respectWorkingHours = parseBoolean(actions.get("respect_working_hours"), true);
-            long slaMinutes = parsePositiveLong(actions.get("sla_minutes"), defaultSlaMinutes);
+            long slaMinutes = parsePositiveLong(actions.get("sla_minutes"), settings.getDefaultSlaMinutes());
 
             Optional<User> selected = selectEligibleBroker(
-                    candidateIds, Set.of(), strategy, weights, respectWorkingHours
+                    candidateIds, Set.of(), strategy, weights, false
             );
             if (selected.isEmpty()) {
-                log.debug("Rule '{}' matched lead {} but no eligible broker was available; trying next rule.",
+                log.debug("Rule '{}' matched lead {} but no eligible ONLINE broker was available; trying next rule.",
                         rule.getName(), lead.getId());
                 continue;
             }
 
             User broker = selected.get();
-            Instant now = Instant.now(clock);
             lead.setAssignedBroker(broker);
             lead.setAssignedAt(now);
             lead.setSlaDeadlineAt(now.plus(slaMinutes, ChronoUnit.MINUTES));
@@ -213,17 +220,7 @@ public class LeadRoutingService {
             return false;
         }
         long uncontacted = leadRepository.countByAssignedBrokerIdAndStatus(broker.getId(), LeadStatus.NEW);
-        if (uncontacted >= broker.getMaxUncontactedLeads()) {
-            return false;
-        }
-        if (respectWorkingHours && broker.getWorkStartTime() != null && broker.getWorkEndTime() != null) {
-            ZoneId zone = ZoneId.of(broker.getWorkTimezone());
-            LocalTime localNow = now.atZone(zone).toLocalTime();
-            if (localNow.isBefore(broker.getWorkStartTime()) || localNow.isAfter(broker.getWorkEndTime())) {
-                return false;
-            }
-        }
-        return true;
+        return uncontacted < broker.getMaxUncontactedLeads();
     }
 
     private RoutingStrategy parseStrategy(Object raw) {

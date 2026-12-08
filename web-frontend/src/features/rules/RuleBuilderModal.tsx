@@ -43,7 +43,6 @@ export function RuleBuilderModal({
   // ROUTING actions
   const [strategy, setStrategy] = useState<RoutingStrategy>('ROUND_ROBIN');
   const [slaMinutes, setSlaMinutes] = useState(60);
-  const [respectWorkingHours, setRespectWorkingHours] = useState(true);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [weights, setWeights] = useState<Record<number, number>>({});
 
@@ -111,7 +110,6 @@ export function RuleBuilderModal({
       actionsJson = {
         strategy,
         sla_minutes: Number(slaMinutes),
-        respect_working_hours: respectWorkingHours,
       };
       if (selectedUserIds.length > 0) {
         actionsJson.target_user_ids = selectedUserIds;
@@ -127,7 +125,6 @@ export function RuleBuilderModal({
       actionsJson = {
         timeout_minutes: Number(timeoutMinutes),
         max_reassignments: Number(maxReassignments),
-        respect_working_hours: respectWorkingHours,
       };
       if (fallbackManagerId) actionsJson.fallback_manager_id = Number(fallbackManagerId);
       if (selectedUserIds.length > 0) actionsJson.target_user_ids = selectedUserIds;
@@ -314,16 +311,6 @@ export function RuleBuilderModal({
 
               {strategy !== 'MANUAL_QUEUE' && (
                 <>
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={respectWorkingHours}
-                      onChange={(e) => setRespectWorkingHours(e.target.checked)}
-                      className="rounded border-slate-300"
-                    />
-                    Respeitar horário de expediente dos corretores
-                  </label>
-
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1.5">
                       Pool de corretores (opcional para Admin; obrigatório para Gerente)

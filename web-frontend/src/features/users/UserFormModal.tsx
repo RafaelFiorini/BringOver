@@ -31,8 +31,6 @@ export function UserFormModal({
   const [role, setRole] = useState<Role>('BROKER');
   const [managerId, setManagerId] = useState('');
   const [maxUncontactedLeads, setMaxUncontactedLeads] = useState(10);
-  const [workStartTime, setWorkStartTime] = useState('09:00');
-  const [workEndTime, setWorkEndTime] = useState('18:00');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,8 +45,6 @@ export function UserFormModal({
       setRole(editingUser.role);
       setManagerId(editingUser.managerId ? String(editingUser.managerId) : '');
       setMaxUncontactedLeads(editingUser.maxUncontactedLeads);
-      setWorkStartTime(editingUser.workStartTime ? editingUser.workStartTime.slice(0, 5) : '');
-      setWorkEndTime(editingUser.workEndTime ? editingUser.workEndTime.slice(0, 5) : '');
     } else {
       setFullName('');
       setEmail('');
@@ -57,8 +53,6 @@ export function UserFormModal({
       setRole('BROKER');
       setManagerId('');
       setMaxUncontactedLeads(10);
-      setWorkStartTime('09:00');
-      setWorkEndTime('18:00');
     }
   }, [open, editingUser]);
 
@@ -78,8 +72,6 @@ export function UserFormModal({
           managerId: isAdmin && managerId ? Number(managerId) : undefined,
           clearManager: isAdmin && !managerId && Boolean(editingUser.managerId),
           maxUncontactedLeads: Number(maxUncontactedLeads),
-          workStartTime: workStartTime || null,
-          workEndTime: workEndTime || null,
         });
       } else {
         await createUser({
@@ -90,9 +82,6 @@ export function UserFormModal({
           role: isAdmin ? role : 'BROKER',
           managerId: isAdmin && managerId ? Number(managerId) : undefined,
           maxUncontactedLeads: Number(maxUncontactedLeads),
-          workStartTime: workStartTime || null,
-          workEndTime: workEndTime || null,
-          workTimezone: 'America/Sao_Paulo',
         });
       }
       onSaved();
@@ -217,31 +206,6 @@ export function UserFormModal({
                 max={1000}
                 value={maxUncontactedLeads}
                 onChange={(e) => setMaxUncontactedLeads(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Início do Expediente
-              </label>
-              <input
-                type="time"
-                value={workStartTime}
-                onChange={(e) => setWorkStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Fim do Expediente
-              </label>
-              <input
-                type="time"
-                value={workEndTime}
-                onChange={(e) => setWorkEndTime(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
             </div>

@@ -1,39 +1,29 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Edit3, KeyRound, Plus, Shield, Users } from 'lucide-react';
+import { CheckCircle2, Edit3, KeyRound, Plus, Users } from 'lucide-react';
 import { ApiError } from '../../api/client';
-import type { AccessLevel, AvailabilityStatus, Role, UserResponse } from '../../api/types';
+import type { AvailabilityStatus, UserResponse } from '../../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { UserFormModal } from './UserFormModal';
 import {
   changeMyPassword,
-  fetchPermissionMatrix,
   fetchUsers,
   updateUserAvailability,
   updateUserStatus,
 } from './usersApi';
 
-type UsersTab = 'team' | 'profile' | 'matrix';
+type UsersTab = 'team' | 'profile';
 
-const ACCESS_BADGE: Record<AccessLevel, string> = {
-  FULL: 'bg-emerald-100 text-emerald-800',
-  TEAM: 'bg-sky-100 text-sky-800',
-  OWN: 'bg-amber-100 text-amber-800',
-  READ_ONLY: 'bg-slate-100 text-slate-700',
-};
-
-export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
+export function UsersPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const isSupervisor = user?.role === 'ADMIN' || user?.role === 'MANAGER';
-  const isAdmin = user?.role === 'ADMIN';
 
-  const [tab, setTab] = useState<UsersTab>(defaultTab ?? (isSupervisor ? 'team' : 'profile'));
+  const [tab, setTab] = useState<UsersTab>(isSupervisor ? 'team' : 'profile');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
 
-  // Password form
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [pwdMessage, setPwdMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -42,12 +32,6 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
     queryKey: ['users'],
     queryFn: fetchUsers,
     enabled: isSupervisor,
-  });
-
-  const matrixQuery = useQuery({
-    queryKey: ['permission-matrix'],
-    queryFn: fetchPermissionMatrix,
-    enabled: isAdmin && tab === 'matrix',
   });
 
   const statusMutation = useMutation({
@@ -79,16 +63,13 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
 
   const managers = (usersQuery.data ?? []).filter((u) => u.role === 'MANAGER' || u.role === 'ADMIN');
 
-  // Build unique screen list for matrix table
-  const matrixScreens = matrixQuery.data?.ADMIN ?? [];
-
   return (
     <div className="space-y-5 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Usuários, Equipes & Permissões</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Usuários & Equipes</h1>
           <p className="text-sm text-slate-500">
-            Gerencie corretores, turnos de expediente, capacidade de leads e controle de acesso RBAC.
+            Gerencie corretores, disponibilidade (Online/Ocupado/Offline), capacidade de leads e sua senha.
           </p>
         </div>
 
@@ -126,16 +107,6 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
         >
           <KeyRound className="h-4 w-4" /> Meu Perfil & Senha
         </button>
-        {isAdmin && (
-          <button
-            onClick={() => setTab('matrix')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold ${
-              tab === 'matrix' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Shield className="h-4 w-4" /> Matriz RBAC
-          </button>
-        )}
       </div>
 
       {tab === 'team' && isSupervisor && (
@@ -147,7 +118,6 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
                   <th className="px-4 py-3">Usuário</th>
                   <th className="px-4 py-3">Perfil</th>
                   <th className="px-4 py-3">Disponibilidade</th>
-                  <th className="px-4 py-3">Expediente</th>
                   <th className="px-4 py-3">Cap Novos</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Ações</th>
@@ -178,11 +148,6 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
                         <option value="BUSY">BUSY</option>
                         <option value="OFFLINE">OFFLINE</option>
                       </select>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600 font-mono">
-                      {u.workStartTime && u.workEndTime
-                        ? `${u.workStartTime.slice(0, 5)}–${u.workEndTime.slice(0, 5)}`
-                        : '24/7'}
                     </td>
                     <td className="px-4 py-3 text-xs font-semibold text-slate-700">
                       {u.maxUncontactedLeads}
@@ -237,13 +202,8 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
                 <dd className="font-mono text-slate-700">{user.phoneE164}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-400">Perfil / Expediente</dt>
-                <dd className="text-slate-700">
-                  {user.role} ·{' '}
-                  {user.workStartTime && user.workEndTime
-                    ? `${user.workStartTime.slice(0, 5)}–${user.workEndTime.slice(0, 5)}`
-                    : 'Sem restrição de turno'}
-                </dd>
+                <dt className="text-xs text-slate-400">Perfil</dt>
+                <dd className="text-slate-700 font-medium">{user.role}</dd>
               </div>
             </dl>
           </div>
@@ -295,49 +255,6 @@ export function UsersPage({ defaultTab }: { defaultTab?: UsersTab }) {
               Atualizar Senha
             </button>
           </form>
-        </div>
-      )}
-
-      {tab === 'matrix' && isAdmin && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
-              <tr>
-                <th className="px-4 py-3">Tela / Módulo</th>
-                <th className="px-4 py-3 text-center">ADMIN</th>
-                <th className="px-4 py-3 text-center">MANAGER</th>
-                <th className="px-4 py-3 text-center">BROKER</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {matrixScreens.map((screen) => (
-                <tr key={screen.code}>
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900">{screen.name}</div>
-                    <div className="text-[11px] text-slate-500">{screen.description}</div>
-                  </td>
-                  {(['ADMIN', 'MANAGER', 'BROKER'] as Role[]).map((r) => {
-                    const match = matrixQuery.data?.[r]?.find((p) => p.code === screen.code);
-                    return (
-                      <td key={r} className="px-4 py-3 text-center">
-                        {match ? (
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded-full font-semibold ${
-                              ACCESS_BADGE[match.accessLevel]
-                            }`}
-                          >
-                            {match.accessLevel}
-                          </span>
-                        ) : (
-                          <span className="text-slate-300 font-semibold">—</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
 

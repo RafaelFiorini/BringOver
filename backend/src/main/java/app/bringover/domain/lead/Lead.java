@@ -69,6 +69,9 @@ public class Lead {
     @Column(name = "sla_deadline_at")
     private Instant slaDeadlineAt;
 
+    @Column(name = "sla_warning_sent_at")
+    private Instant slaWarningSentAt;
+
     @Column(name = "reassignment_count", nullable = false)
     private int reassignmentCount;
 
@@ -138,6 +141,8 @@ public class Lead {
     public void setLastInteractionAt(Instant v) { lastInteractionAt = v; }
     public Instant getSlaDeadlineAt() { return slaDeadlineAt; }
     public void setSlaDeadlineAt(Instant v) { slaDeadlineAt = v; }
+    public Instant getSlaWarningSentAt() { return slaWarningSentAt; }
+    public void setSlaWarningSentAt(Instant v) { slaWarningSentAt = v; }
     public int getReassignmentCount() { return reassignmentCount; }
     public void setReassignmentCount(int v) { reassignmentCount = v; }
     public DuplicateStatus getDuplicateStatus() { return duplicateStatus; }

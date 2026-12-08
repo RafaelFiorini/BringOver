@@ -28,7 +28,24 @@ public interface LeadRepository extends JpaRepository<Lead, Long>, JpaSpecificat
             """)
     List<Lead> findSlaBreachedLeads(@Param("now") Instant now);
 
+    @Query("""
+            SELECT l FROM Lead l
+            WHERE l.status = 'NEW'
+              AND l.firstContactAt IS NULL
+              AND l.assignedBroker IS NOT NULL
+              AND l.slaWarningSentAt IS NULL
+              AND l.slaDeadlineAt > :now
+              AND l.slaDeadlineAt <= :warningHorizon
+            ORDER BY l.slaDeadlineAt ASC
+            """)
+    List<Lead> findLeadsApproachingSla(
+            @Param("now") Instant now,
+            @Param("warningHorizon") Instant warningHorizon
+    );
+
     List<Lead> findAllByStatusNotIn(Collection<LeadStatus> excludedStatuses);
 
     List<Lead> findAllByPhoneE164OrderByCreatedAtDesc(String phoneE164);
+
+    List<Lead> findAllByStatusAndAssignedBrokerIsNullOrderByCreatedAtAsc(LeadStatus status);
 }

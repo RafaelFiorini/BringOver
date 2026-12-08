@@ -55,5 +55,16 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:80"
 
+  mobile:
+    build:
+      context: ./mobile-app
+      dockerfile: Dockerfile
+    container_name: bringover-mobile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${MOBILE_PORT:-8082}:80"
+
 volumes:
   mysql_data:

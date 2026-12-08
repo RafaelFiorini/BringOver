@@ -2,9 +2,10 @@
 
 Sistema multi-plataforma de gestão, distribuição automática e automação de leads imobiliários.
 
-## Arquitetura & Stack (Backend)
-- **Runtime:** Java 21 + Spring Boot 3.4 (`app.bringover`)
-- **Banco de Dados:** MySQL 8.0 + Flyway (migrations `V1` a `V6`)
+## Arquitetura & Stack
+- **Backend (`backend/`):** Java 21 + Spring Boot 3.4 (`app.bringover`), MySQL 8.0 + Flyway (migrations `V1` a `V9`)
+- **Web Admin & CRM (`web-frontend/`):** React 18 + TypeScript + Vite 6 + Tailwind CSS (Nginx na porta `3000`)
+- **App Mobile (`mobile-app/`):** React Native + Expo SDK 52 + Expo Router + TypeScript (preview Web na porta `8082` + suporte nativo iPhone/iOS e Android)
 - **Autenticação & RBAC:** JWT (access + refresh token), controle por perfil (`ADMIN`, `MANAGER`, `BROKER`) e permissões por tela via `RbacDataSeeder`
 - **Ingestão Multi-Canal:**
   - Cadastro manual (apenas **nome** e **telefone** obrigatórios)
@@ -36,10 +37,30 @@ Não é necessário instalar Java nem Maven na máquina local.
    docker compose up --build -d
    ```
 3. Endpoints principais locais:
+   - **Web CRM (Desktop):** http://localhost:3000
+   - **App Mobile (Preview Web):** http://localhost:8082
    - **Swagger UI:** http://localhost:8081/swagger-ui.html
    - **OpenAPI JSON:** http://localhost:8081/v3/api-docs
    - **Health Check:** http://localhost:8081/actuator/health
    - **Admin inicial (dev):** `admin@bringover.app` / `Admin@123456` *(altere via `.env` antes de ir para produção)*
+
+---
+
+## Como testar o App Mobile no iPhone (via Expo Go + Docker)
+
+Sem precisar instalar Node nem ter Mac:
+
+1. Instale o app gratuito **Expo Go** na App Store do seu iPhone.
+2. Com o backend já rodando (`docker compose up -d`), suba o servidor interativo do Expo em Docker (conectado na mesma rede Wi-Fi do iPhone):
+   ```powershell
+   docker run --rm -it -p 8083:8083 `
+     -v "${PWD}/mobile-app:/workspace" `
+     -w /workspace node:22-alpine `
+     sh -c "npm install --no-audit --no-fund && npx expo start --port 8083 --tunnel"
+   ```
+3. Aponte a câmera do iPhone para o **QR Code** exibido no terminal para abrir o app no Expo Go.
+4. Na tela de login do app, toque em **"Configurar servidor (iPhone / LAN)"** e informe o IP da sua máquina com a porta `8081` (ex.: `http://192.168.0.10:8081`).
+5. **Publicação na App Store / TestFlight (sem Mac):** utilize o **EAS Build** (`npx eas-cli build --platform ios`), que compila o `.ipa` na nuvem da Expo usando o `bundleIdentifier` `app.bringover.crm` já configurado em `mobile-app/app.json`.
 
 ---
 

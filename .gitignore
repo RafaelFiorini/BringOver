@@ -1,0 +1,15 @@
+# Environment
+.env
+
+# Java / Maven
+backend/target/
+*.jar
+*.war
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

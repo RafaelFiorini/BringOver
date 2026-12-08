@@ -1,0 +1,9 @@
+logging:
+  level:
+    app.bringover: DEBUG
+    org.flywaydb: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: always

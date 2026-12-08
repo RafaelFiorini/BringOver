@@ -1,0 +1,84 @@
+spring:
+  application:
+    name: bringover-crm-backend
+
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 20MB
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:bringover_crm}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${DB_USERNAME:bringover}
+    password: ${DB_PASSWORD:bringover_dev_pass}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-min-32-chars-secret-key}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  leads:
+    default-phone-region: ${LEADS_DEFAULT_PHONE_REGION:BR}
+    default-sla-minutes: ${LEADS_DEFAULT_SLA_MINUTES:60}
+  ingestion:
+    web-form-api-key: ${WEB_FORM_API_KEY:bringover-dev-webform-key}
+  automation:
+    enabled: ${AUTOMATION_ENABLED:true}
+    sla-check-interval-ms: ${AUTOMATION_SLA_INTERVAL_MS:60000}
+    inactivity-cron: ${AUTOMATION_INACTIVITY_CRON:0 0 * * * *}
+    whatsapp-dispatch-interval-ms: ${AUTOMATION_WHATSAPP_INTERVAL_MS:30000}
+    max-retries: ${AUTOMATION_MAX_RETRIES:3}
+    default-max-reassignments: ${AUTOMATION_DEFAULT_MAX_REASSIGNMENTS:3}
+  integrations:
+    meta:
+      verify-token: ${META_VERIFY_TOKEN:bringover-dev-meta-verify}
+      app-secret: ${META_APP_SECRET:bringover-dev-meta-secret}
+      access-token: ${META_ACCESS_TOKEN:}
+      graph-base-url: ${META_GRAPH_BASE_URL:https://graph.facebook.com/v21.0}
+    whatsapp:
+      phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+      default-language: ${WHATSAPP_DEFAULT_LANGUAGE:pt_BR}
+      dry-run: ${WHATSAPP_DRY_RUN:true}
+    google:
+      webhook-key: ${GOOGLE_ADS_WEBHOOK_KEY:bringover-dev-google-key}
+  bootstrap:
+    admin:
+      enabled: ${BOOTSTRAP_ADMIN_ENABLED:true}
+      full-name: ${BOOTSTRAP_ADMIN_NAME:System Administrator}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:admin@bringover.app}
+      phone: ${BOOTSTRAP_ADMIN_PHONE:+5511999999999}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:Admin@123456}

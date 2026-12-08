@@ -7,6 +7,10 @@ backend/target/
 *.war
 *.log
 
+# Frontend / Node
+web-frontend/node_modules/
+web-frontend/dist/
+
 # IDE
 .idea/
 *.iml

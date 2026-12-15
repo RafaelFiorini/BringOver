@@ -48,4 +48,19 @@ public interface LeadRepository extends JpaRepository<Lead, Long>, JpaSpecificat
     List<Lead> findAllByPhoneE164OrderByCreatedAtDesc(String phoneE164);
 
     List<Lead> findAllByStatusAndAssignedBrokerIsNullOrderByCreatedAtAsc(LeadStatus status);
+
+    @Query("""
+            SELECT l FROM Lead l
+            JOIN FETCH l.assignedBroker b
+            WHERE l.phoneE164 = :phone
+              AND l.id <> :excludeId
+              AND l.status NOT IN :excludedStatuses
+              AND b.active = true
+            ORDER BY l.createdAt DESC, l.id DESC
+            """)
+    List<Lead> findActiveStickyLeadsByPhone(
+            @Param("phone") String phone,
+            @Param("excludeId") Long excludeId,
+            @Param("excludedStatuses") Collection<LeadStatus> excludedStatuses
+    );
 }

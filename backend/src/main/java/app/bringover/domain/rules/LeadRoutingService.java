@@ -20,6 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LeadRoutingService {
 
     private static final Logger log = LoggerFactory.getLogger(LeadRoutingService.class);
+    private static final Set<LeadStatus> STICKY_EXCLUDED_STATUSES = EnumSet.of(LeadStatus.LOST, LeadStatus.DORMANT);
 
     private final BusinessRuleRepository ruleRepository;
     private final RuleConditionEvaluator conditionEvaluator;
@@ -89,6 +91,63 @@ public class LeadRoutingService {
             log.debug("Lead {} queued: outside platform routing window ({}-{}) and after-hours dispatch is disabled.",
                     lead.getId(), settings.getRoutingWindowStart(), settings.getRoutingWindowEnd());
             return Optional.empty();
+        }
+
+        // Sticky broker: if the same phone already has a lead in any status other than LOST or DORMANT
+        // assigned to an active broker, route directly to that same broker instead of Round-Robin.
+        if (lead.getPhoneE164() != null && lead.getId() != null) {
+            List<Lead> stickyMatches = leadRepository.findActiveStickyLeadsByPhone(
+                    lead.getPhoneE164(), lead.getId(), STICKY_EXCLUDED_STATUSES
+            );
+            if (!stickyMatches.isEmpty()) {
+                Lead previousLead = stickyMatches.get(0);
+                User stickyBroker = previousLead.getAssignedBroker();
+                if (!withinWindow && stickyBroker.getAvailabilityStatus() != AvailabilityStatus.ONLINE) {
+                    log.debug("Lead {} queued for sticky broker {}: outside routing window and broker is {}.",
+                            lead.getId(), stickyBroker.getId(), stickyBroker.getAvailabilityStatus());
+                    return Optional.empty();
+                }
+
+                long slaMinutes = settings.getDefaultSlaMinutes();
+                lead.setAssignedBroker(stickyBroker);
+                lead.setAssignedAt(now);
+                lead.setSlaDeadlineAt(now.plus(slaMinutes, ChronoUnit.MINUTES));
+                lead.setSlaWarningSentAt(null);
+                leadRepository.save(lead);
+
+                Map<String, Object> meta = new LinkedHashMap<>();
+                meta.put("strategy", "STICKY_PHONE");
+                meta.put("brokerId", stickyBroker.getId());
+                meta.put("previousLeadId", previousLead.getId());
+                meta.put("previousLeadStatus", previousLead.getStatus().name());
+                meta.put("slaMinutes", slaMinutes);
+
+                timeline.record(
+                        lead,
+                        null,
+                        InteractionType.ASSIGNED,
+                        "Lead direcionado automaticamente para " + stickyBroker.getFullName()
+                                + " (mesmo corretor do lead #" + previousLead.getId()
+                                + " com o mesmo telefone, status " + previousLead.getStatus() + ").",
+                        meta
+                );
+
+                notificationService.notifyUser(
+                        stickyBroker.getId(),
+                        new NotificationEvent(
+                                "LEAD_ASSIGNED",
+                                "Novo interesse de cliente já atendido: " + lead.getFullName(),
+                                "Mesmo telefone do lead #" + previousLead.getId() + " (" + previousLead.getFullName()
+                                        + "). Verifique se é o mesmo cliente ou casal/família. SLA: " + slaMinutes + " min.",
+                                lead.getId(),
+                                stickyBroker.getId(),
+                                now,
+                                meta
+                        )
+                );
+
+                return Optional.of(stickyBroker);
+            }
         }
 
         List<BusinessRule> rules = ruleRepository

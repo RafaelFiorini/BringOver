@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.bringover.domain.lead.LeadRepository;
+import app.bringover.domain.lead.LeadStatus;
 import app.bringover.domain.user.AvailabilityStatus;
 import app.bringover.domain.user.Role;
 import app.bringover.domain.user.User;
@@ -230,6 +231,79 @@ class RuleEngineApiTest extends ApiTestSupport {
         var routedLead = leadRepository.findById(wfId.longValue()).orElseThrow();
         assertThat(routedLead.getAssignedBroker()).isNotNull();
         assertThat(routedLead.getAssignedBroker().getId()).isEqualTo(brokerA1.getId());
+    }
+
+    @Test
+    void stickyBrokerKeepsSamePhoneWithActiveOrWonLeadButRotatesAfterLostOrDormant() throws Exception {
+        createRule(admin, """
+                {
+                  "name": "Round Robin Geral",
+                  "ruleCategory": "ROUTING",
+                  "priority": 100,
+                  "conditionsJson": {},
+                  "actionsJson": {"strategy": "ROUND_ROBIN", "target_user_ids": [%d, %d], "sla_minutes": 60}
+                }
+                """.formatted(brokerA1.getId(), brokerA2.getId()));
+
+        // 1st lead with phone -> assigned to brokerA1 via Round-Robin
+        String firstResp = mvc.perform(post("/api/leads")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Carlos Ad 1","phone":"11955551234","campaignName":"Meta A"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lead.assignedBroker.id").value(brokerA1.getId()))
+                .andReturn().getResponse().getContentAsString();
+        long firstId = ((Number) JsonPath.read(firstResp, "$.lead.id")).longValue();
+
+        // 2nd lead with SAME phone while 1st is NEW -> sticks to brokerA1 (NOT brokerA2)
+        String secondResp = mvc.perform(post("/api/leads")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Carlos Ad 2","phone":"11955551234","campaignName":"Meta B"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lead.assignedBroker.id").value(brokerA1.getId()))
+                .andExpect(jsonPath("$.duplicateAlert.pendingReview").value(true))
+                .andReturn().getResponse().getContentAsString();
+        long secondId = ((Number) JsonPath.read(secondResp, "$.lead.id")).longValue();
+
+        // Mark 1st as WON and 2nd as LOST -> 3rd lead with same phone STILL sticks to brokerA1 because of WON
+        var first = leadRepository.findById(firstId).orElseThrow();
+        first.setStatus(LeadStatus.WON);
+        leadRepository.save(first);
+        var second = leadRepository.findById(secondId).orElseThrow();
+        second.setStatus(LeadStatus.LOST);
+        leadRepository.save(second);
+
+        String thirdResp = mvc.perform(post("/api/leads")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Carlos Ad 3 (Apos Ganho)","phone":"11955551234","campaignName":"Google C"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lead.assignedBroker.id").value(brokerA1.getId()))
+                .andReturn().getResponse().getContentAsString();
+        long thirdId = ((Number) JsonPath.read(thirdResp, "$.lead.id")).longValue();
+
+        // Now mark 1st as LOST and 3rd as DORMANT -> no active/won leads left, so 4th rotates to brokerA2!
+        first.setStatus(LeadStatus.LOST);
+        leadRepository.save(first);
+        var third = leadRepository.findById(thirdId).orElseThrow();
+        third.setStatus(LeadStatus.DORMANT);
+        leadRepository.save(third);
+
+        mvc.perform(post("/api/leads")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Carlos Ad 4 (Apos Perdido/Inativo)","phone":"11955551234","campaignName":"Portal D"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lead.assignedBroker.id").value(brokerA2.getId()));
     }
 
     private void createRule(User actor, String json) throws Exception {

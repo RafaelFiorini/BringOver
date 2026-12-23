@@ -161,4 +161,39 @@ class UserRbacApiTest extends ApiTestSupport {
                         .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"NovaSenha@1\"}"))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void firstAccessMustChangePasswordAndAdminResetFlow() throws Exception {
+        // Newly created user starts with mustChangePassword = true
+        mvc.perform(post("/api/users").header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Corretor Novo","email":"novo.pass@bringover.app","phoneE164":"+5511988887777","password":"TempPass@123","role":"BROKER","managerId":%d}
+                                """.formatted(managerA.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+
+        // Manager resets brokerA1's password -> mustChangePassword becomes true
+        mvc.perform(post("/api/users/" + brokerA1.getId() + "/reset-password").header("Authorization", bearer(managerA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"temporaryPassword\":\"TempReset@99\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+
+        // Broker changes own password -> mustChangePassword becomes false
+        mvc.perform(post("/api/users/me/password").header("Authorization", bearer(brokerA1))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"TempReset@99\",\"newPassword\":\"Definitiva@2026\"}"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/auth/me").header("Authorization", bearer(brokerA1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(false));
+
+        // Manager cannot reset broker from another team
+        mvc.perform(post("/api/users/" + brokerB1.getId() + "/reset-password").header("Authorization", bearer(managerA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"temporaryPassword\":\"TempReset@99\"}"))
+                .andExpect(status().isForbidden());
+    }
 }

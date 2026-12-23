@@ -2,6 +2,7 @@ package app.bringover.domain.user;
 
 import app.bringover.domain.user.dto.ChangePasswordRequest;
 import app.bringover.domain.user.dto.CreateUserRequest;
+import app.bringover.domain.user.dto.ResetPasswordRequest;
 import app.bringover.domain.user.dto.UpdateAvailabilityRequest;
 import app.bringover.domain.user.dto.UpdateUserRequest;
 import app.bringover.domain.user.dto.UpdateUserStatusRequest;
@@ -74,11 +75,19 @@ public class UserController {
         return users.updateActiveStatus(me, id, body);
     }
 
-    @Operation(summary = "Trocar a própria senha")
+    @Operation(summary = "Trocar a própria senha (remove pendência de primeiro acesso)")
     @PostMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@AuthenticationPrincipal UserPrincipal me,
                                @Valid @RequestBody ChangePasswordRequest body) {
         users.changeOwnPassword(me, body);
+    }
+
+    @Operation(summary = "Definir senha temporária e exigir troca no próximo acesso (ADMIN/MANAGER)")
+    @PostMapping("/{id}/reset-password")
+    public UserResponse resetPassword(@AuthenticationPrincipal UserPrincipal me,
+                                      @PathVariable Long id,
+                                      @Valid @RequestBody ResetPasswordRequest body) {
+        return users.resetPassword(me, id, body);
     }
 }

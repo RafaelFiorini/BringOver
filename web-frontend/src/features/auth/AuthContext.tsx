@@ -8,6 +8,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   updateMyAvailability: (status: AvailabilityStatus) => Promise<void>;
   hasScreen: (screenKey: string) => boolean;
   getAccessLevel: (screenKey: string) => AccessLevel | null;
@@ -62,6 +63,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPermissions(res.permissions);
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const me = await apiFetch<UserResponse>('/api/auth/me');
+    setUser(me);
+  }, []);
+
   const updateMyAvailability = useCallback(
     async (availabilityStatus: AvailabilityStatus) => {
       if (!user) return;
@@ -92,11 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       login,
       logout,
+      refreshUser,
       updateMyAvailability,
       hasScreen,
       getAccessLevel,
     }),
-    [user, permissions, loading, login, logout, updateMyAvailability, hasScreen, getAccessLevel]
+    [user, permissions, loading, login, logout, refreshUser, updateMyAvailability, hasScreen, getAccessLevel]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './features/auth/LoginPage';
+import { ForceChangePasswordPage } from './features/auth/ForceChangePasswordPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { LeadsPage } from './features/leads/LeadsPage';
 import { LeadDetailPage } from './features/leads/LeadDetailPage';
@@ -15,6 +16,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/change-password" element={<ForceChangePasswordPage />} />
 
       <Route
         element={

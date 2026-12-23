@@ -4,6 +4,7 @@ import app.bringover.common.exception.BusinessRuleException;
 import app.bringover.common.exception.ResourceNotFoundException;
 import app.bringover.domain.user.dto.ChangePasswordRequest;
 import app.bringover.domain.user.dto.CreateUserRequest;
+import app.bringover.domain.user.dto.ResetPasswordRequest;
 import app.bringover.domain.user.dto.UpdateAvailabilityRequest;
 import app.bringover.domain.user.dto.UpdateUserRequest;
 import app.bringover.domain.user.dto.UpdateUserStatusRequest;
@@ -78,6 +79,7 @@ public class UserService {
         entity.setEmail(normalizedEmail);
         entity.setPhoneE164(req.phoneE164().trim());
         entity.setPasswordHash(passwordEncoder.encode(req.password()));
+        entity.setMustChangePassword(true);
         entity.setRole(targetRole);
         entity.setManager(assignedManager);
         entity.setActive(true);
@@ -195,8 +197,29 @@ public class UserService {
         if (current.getPasswordHash() == null || !passwordEncoder.matches(req.currentPassword(), current.getPasswordHash())) {
             throw new BusinessRuleException("Current password is incorrect.");
         }
+        if (passwordEncoder.matches(req.newPassword(), current.getPasswordHash())) {
+            throw new BusinessRuleException("New password must be different from the current password.");
+        }
         current.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        current.setMustChangePassword(false);
         userRepository.save(current);
+    }
+
+    @Transactional
+    public UserResponse resetPassword(UserPrincipal actor, Long targetId, ResetPasswordRequest req) {
+        if (actor.getRole() == Role.BROKER) {
+            throw new AccessDeniedException("Brokers cannot reset other users' passwords.");
+        }
+        User target = findUserOrThrow(targetId);
+        if (Objects.equals(actor.getId(), target.getId())) {
+            throw new BusinessRuleException("Use /api/users/me/password to change your own password.");
+        }
+        if (actor.getRole() == Role.MANAGER && !isManagedBy(target, actor.getId())) {
+            throw new AccessDeniedException("Managers can only reset passwords for brokers in their own team.");
+        }
+        target.setPasswordHash(passwordEncoder.encode(req.temporaryPassword()));
+        target.setMustChangePassword(true);
+        return UserResponse.from(userRepository.save(target));
     }
 
     private User findUserOrThrow(Long id) {

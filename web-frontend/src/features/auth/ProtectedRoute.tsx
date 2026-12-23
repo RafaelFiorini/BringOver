@@ -24,6 +24,10 @@ export function ProtectedRoute({ screenKey, children }: ProtectedRouteProps) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
+  if (user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+
   if (screenKey && !hasScreen(screenKey)) {
     return (
       <div className="max-w-lg mx-auto mt-16 bg-white rounded-xl border border-slate-200 p-8 text-center shadow-sm">

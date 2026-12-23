@@ -100,6 +100,7 @@ export interface UserResponse {
   role: Role;
   managerId: number | null;
   active: boolean;
+  mustChangePassword: boolean;
   availabilityStatus: AvailabilityStatus;
   maxUncontactedLeads: number;
   lastAssignedAt: string | null;

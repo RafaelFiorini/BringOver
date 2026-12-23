@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Edit3, KeyRound, Plus, Users } from 'lucide-react';
-import { ApiError } from '../../api/client';
+import { ApiError, apiFetch } from '../../api/client';
 import type { AvailabilityStatus, UserResponse } from '../../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { UserFormModal } from './UserFormModal';
@@ -127,7 +127,14 @@ export function UsersPage() {
                 {(usersQuery.data ?? []).map((u) => (
                   <tr key={u.id} className={u.active ? '' : 'opacity-50 bg-slate-50/50'}>
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-900">{u.fullName}</div>
+                      <div className="font-semibold text-slate-900 flex items-center gap-2">
+                        <span>{u.fullName}</span>
+                        {u.mustChangePassword && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                            Troca pendente
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-slate-500">
                         {u.email} · <span className="font-mono">{u.phoneE164}</span>
                       </div>
@@ -166,15 +173,48 @@ export function UsersPage() {
                       </button>
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={() => {
-                          setEditingUser(u);
-                          setModalOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" /> Editar
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => {
+                            setEditingUser(u);
+                            setModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" /> Editar
+                        </button>
+                        {u.id !== user?.id && (
+                          <button
+                            onClick={async () => {
+                              const temp = window.prompt(
+                                `Digite a senha temporária para ${u.fullName} (mín. 8 caracteres):`
+                              );
+                              if (!temp) return;
+                              if (temp.length < 8) {
+                                window.alert('A senha temporária deve ter no mínimo 8 caracteres.');
+                                return;
+                              }
+                              try {
+                                await apiFetch(`/api/users/${u.id}/reset-password`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ temporaryPassword: temp }),
+                                });
+                                void queryClient.invalidateQueries({ queryKey: ['users'] });
+                                window.alert(
+                                  `Senha temporária definida para ${u.fullName}. O usuário será obrigado a trocar no próximo login.`
+                                );
+                              } catch (err) {
+                                window.alert(
+                                  err instanceof Error ? err.message : 'Erro ao resetar senha.'
+                                );
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" /> Resetar senha
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

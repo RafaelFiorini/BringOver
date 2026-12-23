@@ -18,20 +18,23 @@ const queryClient = new QueryClient({
 });
 
 function AuthGate() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     if (isLoading) return;
     const inLogin = segments[0] === 'login';
+    const inChangePassword = segments[0] === 'change-password';
 
     if (!isAuthenticated && !inLogin) {
       router.replace('/login');
-    } else if (isAuthenticated && inLogin) {
+    } else if (isAuthenticated && user?.mustChangePassword && !inChangePassword) {
+      router.replace('/change-password');
+    } else if (isAuthenticated && !user?.mustChangePassword && inLogin) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, user?.mustChangePassword, isLoading, segments, router]);
 
   useEffect(() => {
     if (!isAuthenticated) return;

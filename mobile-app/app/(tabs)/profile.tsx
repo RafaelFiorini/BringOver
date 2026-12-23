@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../src/api/client';
@@ -28,6 +29,7 @@ function getInitials(name?: string | null): string {
 
 export default function ProfileScreen() {
   const { user, apiBaseUrl, logout, refreshUser } = useAuth();
+  const router = useRouter();
   const [pushMessage, setPushMessage] = useState<string | null>(null);
   const [registeringPush, setRegisteringPush] = useState(false);
 
@@ -195,7 +197,15 @@ export default function ProfileScreen() {
           {pushMessage ? <Text style={styles.pushHint}>{pushMessage}</Text> : null}
         </View>
 
-        {/* Logout */}
+        {/* Change Password & Logout */}
+        <Pressable
+          style={({ pressed }) => [styles.changePassBtn, pressed && styles.pressed]}
+          onPress={() => router.push('/change-password')}
+        >
+          <Ionicons name="key-outline" size={18} color={colors.slate700} />
+          <Text style={styles.changePassText}>Alterar minha senha</Text>
+        </Pressable>
+
         <Pressable
           style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
           onPress={() => void logout()}
@@ -374,6 +384,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.slate500,
     lineHeight: 17,
+  },
+  changePassBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.slate200,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  changePassText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.slate700,
   },
   logoutButton: {
     flexDirection: 'row',

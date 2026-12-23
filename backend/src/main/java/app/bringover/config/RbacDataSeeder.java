@@ -179,6 +179,7 @@ public class RbacDataSeeder implements ApplicationRunner {
         admin.setEmail(normalizedEmail);
         admin.setPhoneE164(adminPhone);
         admin.setPasswordHash(passwordEncoder.encode(adminPassword));
+        admin.setMustChangePassword(true);
         admin.setRole(Role.ADMIN);
         admin.setActive(true);
         admin.setAvailabilityStatus(AvailabilityStatus.OFFLINE);

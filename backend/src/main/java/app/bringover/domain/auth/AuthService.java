@@ -1,7 +1,9 @@
 package app.bringover.domain.auth;
 
 import app.bringover.common.exception.ResourceNotFoundException;
+import app.bringover.domain.auth.dto.AuthConfigResponse;
 import app.bringover.domain.auth.dto.AuthResponse;
+import app.bringover.domain.auth.dto.GoogleLoginRequest;
 import app.bringover.domain.auth.dto.LoginRequest;
 import app.bringover.domain.auth.dto.RefreshTokenRequest;
 import app.bringover.domain.permission.PermissionService;
@@ -12,6 +14,8 @@ import app.bringover.security.JwtService;
 import app.bringover.security.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import java.util.Objects;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -26,17 +30,28 @@ public class AuthService {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final PermissionService permissionService;
+    private final GoogleTokenVerifier googleTokenVerifier;
+    private final String googleClientId;
 
     public AuthService(
             AuthenticationManager authenticationManager,
             UserRepository userRepository,
             JwtService jwtService,
-            PermissionService permissionService
+            PermissionService permissionService,
+            GoogleTokenVerifier googleTokenVerifier,
+            @Value("${app.auth.google.client-id:}") String googleClientId
     ) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.permissionService = permissionService;
+        this.googleTokenVerifier = googleTokenVerifier;
+        this.googleClientId = googleClientId == null ? "" : googleClientId.trim();
+    }
+
+    public AuthConfigResponse getAuthConfig() {
+        boolean enabled = !googleClientId.isBlank();
+        return new AuthConfigResponse(enabled, enabled ? googleClientId : null);
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +63,51 @@ public class AuthService {
 
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new BadCredentialsException("Invalid credentials."));
+
+        return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        if (googleClientId.isBlank()) {
+            throw new BadCredentialsException("Login com Google não está configurado neste ambiente.");
+        }
+
+        GoogleTokenVerifier.GoogleIdentity identity = googleTokenVerifier.verify(request.idToken())
+                .orElseThrow(() -> new BadCredentialsException("Token do Google inválido ou expirado."));
+
+        if (!identity.emailVerified()) {
+            throw new BadCredentialsException("O e-mail da conta Google não está verificado.");
+        }
+
+        User user = userRepository.findByEmailIgnoreCase(identity.email())
+                .orElseThrow(() -> new BadCredentialsException(
+                        "E-mail " + identity.email() + " não está cadastrado no BringOver CRM. Solicite acesso ao administrador."
+                ));
+
+        if (!user.isActive()) {
+            throw new DisabledException("Conta de usuário inativa.");
+        }
+
+        if (user.getOauthSubjectId() != null
+                && "GOOGLE".equalsIgnoreCase(user.getOauthProvider())
+                && !Objects.equals(user.getOauthSubjectId(), identity.subject())) {
+            throw new BadCredentialsException("Esta conta já está vinculada a outro perfil Google.");
+        }
+
+        boolean changed = false;
+        if (user.getOauthSubjectId() == null) {
+            user.setOauthProvider("GOOGLE");
+            user.setOauthSubjectId(identity.subject());
+            changed = true;
+        }
+        if (user.isMustChangePassword()) {
+            user.setMustChangePassword(false);
+            changed = true;
+        }
+        if (changed) {
+            user = userRepository.save(user);
+        }
 
         return buildAuthResponse(user);
     }

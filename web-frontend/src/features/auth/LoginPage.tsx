@@ -1,11 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, Lock, Mail, AlertCircle } from 'lucide-react';
-import { ApiError } from '../../api/client';
+import { ApiError, apiFetch } from '../../api/client';
 import { useAuth } from './AuthContext';
 
+interface AuthConfigResponse {
+  googleLoginEnabled: boolean;
+  googleClientId: string | null;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: Record<string, string | number>
+          ) => void;
+        };
+      };
+    };
+  }
+}
+
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || '/leads';
@@ -14,6 +38,83 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<AuthConfigResponse>('/api/auth/config')
+      .then((cfg) => {
+        if (active && cfg.googleLoginEnabled && cfg.googleClientId) {
+          setGoogleClientId(cfg.googleClientId);
+        }
+      })
+      .catch(() => {
+        // Google Sign-In stays hidden if config endpoint is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!googleClientId) return;
+
+    const initGoogleButton = () => {
+      const gsi = window.google?.accounts?.id;
+      if (!gsi || !googleBtnRef.current) return;
+
+      googleBtnRef.current.innerHTML = '';
+      gsi.initialize({
+        client_id: googleClientId,
+        callback: async (response) => {
+          if (!response.credential) return;
+          setError(null);
+          setSubmitting(true);
+          try {
+            await loginWithGoogle(response.credential);
+            navigate(from, { replace: true });
+          } catch (err) {
+            if (err instanceof ApiError) {
+              setError(err.message);
+            } else {
+              setError('Não foi possível autenticar com o Google.');
+            }
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      gsi.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'rectangular',
+        width: 360,
+        locale: 'pt-BR',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', initGoogleButton);
+      return () => existing.removeEventListener('load', initGoogleButton);
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogleButton;
+    document.head.appendChild(script);
+  }, [googleClientId, loginWithGoogle, navigate, from]);
 
   if (user) {
     return <Navigate to={from} replace />;
@@ -99,9 +200,19 @@ export function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-400">
-          Ambiente local: <span className="font-mono text-slate-500">admin@bringover.app</span>
-        </div>
+        {googleClientId && (
+          <div className="mt-5">
+            <div className="relative flex items-center justify-center my-4">
+              <div className="border-t border-slate-200 w-full" />
+              <span className="bg-white px-3 text-xs font-medium text-slate-400 uppercase">ou</span>
+              <div className="border-t border-slate-200 w-full" />
+            </div>
+            <div ref={googleBtnRef} className="flex justify-center" />
+            <p className="text-[11px] text-slate-400 text-center mt-2">
+              Acesso permitido apenas para e-mails previamente cadastrados no CRM.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

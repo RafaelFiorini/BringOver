@@ -56,7 +56,9 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/api/auth/config",
                                 "/api/auth/login",
+                                "/api/auth/google",
                                 "/api/auth/refresh",
                                 "/api/public/leads/web-form",
                                 "/api/webhooks/**",

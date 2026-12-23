@@ -40,6 +40,7 @@ services:
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-900000}
       JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
       WEB_FORM_API_KEY: ${WEB_FORM_API_KEY:-bringover-dev-webform-key}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       TZ: America/Sao_Paulo
     ports:
       - "${BACKEND_PORT:-8081}:8080"

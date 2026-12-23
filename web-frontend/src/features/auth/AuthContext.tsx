@@ -7,6 +7,7 @@ interface AuthContextValue {
   permissions: ScreenPermission[];
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   updateMyAvailability: (status: AvailabilityStatus) => Promise<void>;
@@ -63,6 +64,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPermissions(res.permissions);
   }, []);
 
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const res = await apiFetch<AuthResponse>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
+    });
+    tokenStorage.setTokens(res.accessToken, res.refreshToken);
+    setUser(res.user);
+    setPermissions(res.permissions);
+  }, []);
+
   const refreshUser = useCallback(async () => {
     const me = await apiFetch<UserResponse>('/api/auth/me');
     setUser(me);
@@ -97,13 +108,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       permissions,
       loading,
       login,
+      loginWithGoogle,
       logout,
       refreshUser,
       updateMyAvailability,
       hasScreen,
       getAccessLevel,
     }),
-    [user, permissions, loading, login, logout, refreshUser, updateMyAvailability, hasScreen, getAccessLevel]
+    [user, permissions, loading, login, loginWithGoogle, logout, refreshUser, updateMyAvailability, hasScreen, getAccessLevel]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

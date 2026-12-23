@@ -1,6 +1,8 @@
 package app.bringover.domain.auth;
 
+import app.bringover.domain.auth.dto.AuthConfigResponse;
 import app.bringover.domain.auth.dto.AuthResponse;
+import app.bringover.domain.auth.dto.GoogleLoginRequest;
 import app.bringover.domain.auth.dto.LoginRequest;
 import app.bringover.domain.auth.dto.RefreshTokenRequest;
 import app.bringover.domain.user.dto.UserResponse;
@@ -27,10 +29,22 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @GetMapping("/config")
+    @Operation(summary = "Get public authentication configuration (e.g., Google Sign-In client ID)")
+    public ResponseEntity<AuthConfigResponse> config() {
+        return ResponseEntity.ok(authService.getAuthConfig());
+    }
+
     @PostMapping("/login")
     @Operation(summary = "Authenticate with email and password")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Authenticate with a verified Google ID token for a pre-registered user email")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request));
     }
 
     @PostMapping("/refresh")

@@ -91,7 +91,9 @@ public class SecurityConfig {
                 "http://localhost:*",
                 "http://127.0.0.1:*",
                 "http://192.168.*:*",
-                "http://10.*:*"
+                "http://10.*:*",
+                "https://bringover.duckdns.org",
+                "https://*.bringover.duckdns.org"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-API-Key", "Accept"));

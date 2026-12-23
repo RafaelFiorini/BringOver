@@ -2,6 +2,7 @@ package app.bringover.domain.user;
 
 import app.bringover.common.exception.BusinessRuleException;
 import app.bringover.common.exception.ResourceNotFoundException;
+import app.bringover.common.phone.PhoneNormalizer;
 import app.bringover.domain.user.dto.ChangePasswordRequest;
 import app.bringover.domain.user.dto.CreateUserRequest;
 import app.bringover.domain.user.dto.ResetPasswordRequest;
@@ -23,10 +24,16 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PhoneNormalizer phoneNormalizer;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            PhoneNormalizer phoneNormalizer
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.phoneNormalizer = phoneNormalizer;
     }
 
     @Transactional(readOnly = true)
@@ -77,7 +84,7 @@ public class UserService {
         User entity = new User();
         entity.setFullName(req.fullName().trim());
         entity.setEmail(normalizedEmail);
-        entity.setPhoneE164(req.phoneE164().trim());
+        entity.setPhoneE164(normalizePhone(req.phoneE164()));
         entity.setPasswordHash(passwordEncoder.encode(req.password()));
         entity.setMustChangePassword(true);
         entity.setRole(targetRole);
@@ -113,8 +120,8 @@ public class UserService {
         if (req.fullName() != null) {
             target.setFullName(req.fullName().trim());
         }
-        if (req.phoneE164() != null) {
-            target.setPhoneE164(req.phoneE164().trim());
+        if (req.phoneE164() != null && !req.phoneE164().isBlank()) {
+            target.setPhoneE164(normalizePhone(req.phoneE164()));
         }
 
         if (req.role() != null && req.role() != target.getRole()) {
@@ -220,6 +227,14 @@ public class UserService {
         target.setPasswordHash(passwordEncoder.encode(req.temporaryPassword()));
         target.setMustChangePassword(true);
         return UserResponse.from(userRepository.save(target));
+    }
+
+    private String normalizePhone(String raw) {
+        try {
+            return phoneNormalizer.toE164(raw);
+        } catch (PhoneNormalizer.InvalidPhoneException ex) {
+            throw new BusinessRuleException("Telefone inválido. Informe DDD + número (ex.: (47) 99999-8888).");
+        }
     }
 
     private User findUserOrThrow(Long id) {

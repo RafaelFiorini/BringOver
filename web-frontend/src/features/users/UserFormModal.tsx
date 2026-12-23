@@ -13,6 +13,31 @@ interface UserFormModalProps {
   onSaved: () => void;
 }
 
+function formatBrPhone(raw: string): string {
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length > 11) {
+    digits = digits.slice(2);
+  }
+  digits = digits.slice(0, 11);
+  if (digits.length === 0) return '';
+  if (digits.length <= 2) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+function toE164(formatted: string): string {
+  const trimmed = formatted.trim();
+  if (trimmed.startsWith('+')) {
+    return '+' + trimmed.replace(/\D/g, '');
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.startsWith('55') && digits.length >= 12 ? `+${digits}` : `+55${digits}`;
+}
+
 export function UserFormModal({
   open,
   editingUser,
@@ -26,7 +51,7 @@ export function UserFormModal({
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [phoneE164, setPhoneE164] = useState('+55');
+  const [phoneInput, setPhoneInput] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('BROKER');
   const [managerId, setManagerId] = useState('');
@@ -40,7 +65,7 @@ export function UserFormModal({
     if (editingUser) {
       setFullName(editingUser.fullName);
       setEmail(editingUser.email);
-      setPhoneE164(editingUser.phoneE164);
+      setPhoneInput(formatBrPhone(editingUser.phoneE164));
       setPassword('');
       setRole(editingUser.role);
       setManagerId(editingUser.managerId ? String(editingUser.managerId) : '');
@@ -48,7 +73,7 @@ export function UserFormModal({
     } else {
       setFullName('');
       setEmail('');
-      setPhoneE164('+55');
+      setPhoneInput('');
       setPassword('');
       setRole('BROKER');
       setManagerId('');
@@ -64,10 +89,11 @@ export function UserFormModal({
     setSubmitting(true);
 
     try {
+      const normalizedPhone = toE164(phoneInput);
       if (isEdit && editingUser) {
         await updateUser(editingUser.id, {
           fullName: fullName.trim(),
-          phoneE164: phoneE164.trim(),
+          phoneE164: normalizedPhone,
           role: isAdmin ? role : undefined,
           managerId: isAdmin && managerId ? Number(managerId) : undefined,
           clearManager: isAdmin && !managerId && Boolean(editingUser.managerId),
@@ -77,7 +103,7 @@ export function UserFormModal({
         await createUser({
           fullName: fullName.trim(),
           email: email.trim(),
-          phoneE164: phoneE164.trim(),
+          phoneE164: normalizedPhone,
           password,
           role: isAdmin ? role : 'BROKER',
           managerId: isAdmin && managerId ? Number(managerId) : undefined,
@@ -136,13 +162,15 @@ export function UserFormModal({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Telefone E.164 * (ex.: +5511999998888)
+                Telefone / WhatsApp *
               </label>
               <input
+                type="tel"
                 required
-                value={phoneE164}
-                onChange={(e) => setPhoneE164(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                value={phoneInput}
+                onChange={(e) => setPhoneInput(formatBrPhone(e.target.value))}
+                placeholder="(47) 99999-8888"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
             </div>
           </div>

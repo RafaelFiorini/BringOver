@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalTime;
 
@@ -21,8 +20,8 @@ public record CreateUserRequest(
         @Size(max = 150)
         String email,
 
-        @NotBlank(message = "Phone in E.164 format is required")
-        @Pattern(regexp = "^\\+[1-9]\\d{7,14}$", message = "Phone must be valid E.164 format (e.g. +5511999999999)")
+        @NotBlank(message = "Phone is required")
+        @Size(max = 40, message = "Phone must be at most 40 characters")
         String phoneE164,
 
         @NotBlank(message = "Password is required")

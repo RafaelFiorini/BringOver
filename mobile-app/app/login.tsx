@@ -17,7 +17,7 @@ import { colors } from '../src/theme/colors';
 
 export default function LoginScreen() {
   const { login, apiBaseUrl, setApiBaseUrl } = useAuth();
-  const [email, setEmail] = useState('admin@bringover.app');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showServerConfig, setShowServerConfig] = useState(false);
@@ -151,13 +151,13 @@ export default function LoginScreen() {
             {showServerConfig ? (
               <View style={styles.serverBox}>
                 <Text style={styles.serverHint}>
-                  No iPhone via Expo Go, informe o IP da máquina com a porta 8081 (ex.: http://192.168.0.10:8081). No preview web, deixe em branco.
+                  Padrão no app nativo: https://bringover.duckdns.org. No modo web/PWA, deixe em branco para usar o servidor atual.
                 </Text>
                 <TextInput
                   style={styles.input}
                   value={serverInput}
                   onChangeText={setServerInput}
-                  placeholder="http://192.168.0.10:8081"
+                  placeholder="https://bringover.duckdns.org"
                   placeholderTextColor={colors.slate400}
                   autoCapitalize="none"
                   autoCorrect={false}

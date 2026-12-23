@@ -8,14 +8,14 @@ export const STORAGE_KEYS = {
   API_BASE_URL: 'bringover_api_base_url',
 };
 
-let currentBaseUrl = Platform.OS === 'web' ? '' : 'http://localhost:8081';
+let currentBaseUrl = Platform.OS === 'web' ? '' : 'https://bringover.duckdns.org';
 let accessTokenCache: string | null = null;
 let refreshTokenCache: string | null = null;
 let onUnauthorizedHandler: (() => void) | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
 
 export function getDefaultApiBaseUrl(): string {
-  return Platform.OS === 'web' ? '' : 'http://localhost:8081';
+  return Platform.OS === 'web' ? '' : 'https://bringover.duckdns.org';
 }
 
 export function normalizeBaseUrl(url: string): string {

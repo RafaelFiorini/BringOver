@@ -9,10 +9,13 @@ import app.bringover.domain.lead.ingestion.dto.SpreadsheetColumnMapping;
 import app.bringover.domain.lead.ingestion.dto.SpreadsheetPreviewResponse;
 import app.bringover.domain.user.User;
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,6 +23,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class SpreadsheetImportService {
 
     private static final int PREVIEW_SAMPLE_SIZE = 5;
+    private static final Set<String> NULL_PLACEHOLDERS = Set.of("null", "n/a", "#n/a", "none", "nan", "-");
+    private static final List<String> PHONE_HEADER_HINTS = List.of(
+            "whatsapp", "celular", "telefone", "fone", "tel", "phone", "mobile"
+    );
 
     private final SpreadsheetParser parser;
     private final LeadIngestionService ingestionService;
@@ -53,6 +60,11 @@ public class SpreadsheetImportService {
         validateRequiredColumn(sheet.headers(), mapping.fullNameColumn(), "fullNameColumn");
         validateRequiredColumn(sheet.headers(), mapping.phoneColumn(), "phoneColumn");
 
+        List<String> fallbackPhoneColumns = sheet.headers().stream()
+                .filter(h -> !h.equals(mapping.phoneColumn()))
+                .filter(this::isPhoneLikeHeader)
+                .toList();
+
         List<Long> createdIds = new ArrayList<>();
         List<ImportReport.RowError> errors = new ArrayList<>();
         int flaggedDuplicates = 0;
@@ -61,7 +73,7 @@ public class SpreadsheetImportService {
             try {
                 Map<String, String> vals = row.values();
                 String fullName = getVal(vals, mapping.fullNameColumn());
-                String phone = getVal(vals, mapping.phoneColumn());
+                String phone = resolveRowPhone(vals, mapping.phoneColumn(), fallbackPhoneColumns);
                 String email = getVal(vals, mapping.emailColumn());
                 String campaign = getVal(vals, mapping.campaignColumn());
                 if (campaign == null || campaign.isBlank()) {
@@ -131,9 +143,34 @@ public class SpreadsheetImportService {
         }
     }
 
+    private String resolveRowPhone(Map<String, String> vals, String primaryColumn, List<String> fallbackColumns) {
+        String primary = getVal(vals, primaryColumn);
+        if (primary != null) {
+            return primary;
+        }
+        for (String fallbackCol : fallbackColumns) {
+            String candidate = getVal(vals, fallbackCol);
+            if (candidate != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private boolean isPhoneLikeHeader(String header) {
+        String norm = Normalizer.normalize(header.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return PHONE_HEADER_HINTS.stream().anyMatch(norm::contains);
+    }
+
     private String getVal(Map<String, String> row, String column) {
         if (column == null || column.isBlank()) return null;
         String val = row.get(column);
-        return (val == null || val.isBlank()) ? null : val.trim();
+        if (val == null || val.isBlank()) return null;
+        String trimmed = val.trim();
+        if (NULL_PLACEHOLDERS.contains(trimmed.toLowerCase(Locale.ROOT))) {
+            return null;
+        }
+        return trimmed;
     }
 }

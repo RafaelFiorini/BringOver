@@ -256,6 +256,35 @@ class LeadIngestionApiTest {
                 .andExpect(status().isUnprocessableEntity());
     }
 
+    @Test
+    void spreadsheetImportHandlesDecimalPhonesNullStringsAndMultiPhoneFallback() throws Exception {
+        String csv = """
+                NOME;CIDADE;FONE 1;FONE 5;FONE 6
+                SANDRA CRISTINI;BRUSQUE;NULL;47992932102.0;NULL
+                CESAR SENEN;JOINVILLE;4734657951.0;NULL;NULL
+                SEM TELEFONE;FLORIANOPOLIS;NULL;NULL;NULL
+                """;
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Lista MABREM.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)
+        );
+        String mappingJson = """
+                {"fullNameColumn":"NOME","phoneColumn":"FONE 5","targetRegionColumn":"CIDADE"}
+                """;
+
+        mvc.perform(multipart("/api/leads/import/spreadsheet")
+                        .file(file)
+                        .param("mapping", mappingJson)
+                        .header("Authorization", bearer(manager)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRows").value(3))
+                .andExpect(jsonPath("$.createdCount").value(2))
+                .andExpect(jsonPath("$.errorCount").value(1));
+
+        assertThat(leadRepository.findAllByPhoneE164OrderByCreatedAtDesc("+5547992932102")).hasSize(1);
+        assertThat(leadRepository.findAllByPhoneE164OrderByCreatedAtDesc("+554734657951")).hasSize(1);
+    }
+
     private byte[] buildWorkbook(Workbook wb) throws Exception {
         try (wb; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("Leads");

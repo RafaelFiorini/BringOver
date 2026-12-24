@@ -13,10 +13,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/auth/AuthContext';
+import { GoogleSignInButton } from '../src/components/GoogleSignInButton';
 import { colors } from '../src/theme/colors';
 
 export default function LoginScreen() {
-  const { login, apiBaseUrl, setApiBaseUrl } = useAuth();
+  const { login, loginWithGoogle, apiBaseUrl, setApiBaseUrl } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,6 +41,19 @@ export default function LoginScreen() {
       await login(email, password);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Não foi possível entrar.';
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await loginWithGoogle(idToken);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Não foi possível entrar com o Google.';
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -134,6 +148,8 @@ export default function LoginScreen() {
                 <Text style={styles.submitText}>Entrar</Text>
               )}
             </Pressable>
+
+            <GoogleSignInButton onCredential={(token) => void handleGoogleCredential(token)} />
 
             <Pressable
               style={styles.serverToggle}

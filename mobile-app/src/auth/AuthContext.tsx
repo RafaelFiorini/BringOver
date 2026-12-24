@@ -22,6 +22,7 @@ interface AuthContextValue {
   apiBaseUrl: string;
   setApiBaseUrl: (url: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -92,6 +93,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void registerPushDeviceIfSupported();
   }, []);
 
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const res = await apiRequest<AuthResponse>('/api/auth/google', {
+      method: 'POST',
+      body: { idToken },
+      skipAuth: true,
+    });
+    await setAuthTokens(res.accessToken, res.refreshToken);
+    setUser(res.user);
+    setPermissions(res.permissions ?? []);
+    void registerPushDeviceIfSupported();
+  }, []);
+
   const refreshUser = useCallback(async () => {
     const me = await apiRequest<UserResponse>('/api/auth/me');
     setUser(me);
@@ -107,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         apiBaseUrl,
         setApiBaseUrl,
         login,
+        loginWithGoogle,
         logout,
         refreshUser,
       }}

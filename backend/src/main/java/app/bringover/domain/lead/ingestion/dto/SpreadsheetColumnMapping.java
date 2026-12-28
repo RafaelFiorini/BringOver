@@ -10,6 +10,10 @@ public record SpreadsheetColumnMapping(
         String budgetMinColumn,
         String budgetMaxColumn,
         String externalIdColumn,
-        String defaultCampaignName
+        String defaultCampaignName,
+        Boolean reprocessMode
 ) {
+    public boolean isReprocessMode() {
+        return Boolean.TRUE.equals(reprocessMode);
+    }
 }

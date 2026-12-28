@@ -65,8 +65,11 @@ public class SpreadsheetImportService {
                 .filter(this::isPhoneLikeHeader)
                 .toList();
 
+        boolean reprocessMode = mapping.isReprocessMode();
         List<Long> createdIds = new ArrayList<>();
         List<ImportReport.RowError> errors = new ArrayList<>();
+        int updatedCount = 0;
+        int skippedCount = 0;
         int flaggedDuplicates = 0;
 
         for (SpreadsheetParser.ParsedRow row : sheet.rows()) {
@@ -90,25 +93,38 @@ public class SpreadsheetImportService {
                 rawPayload.put("_fileType", sheet.fileType());
                 rawPayload.put("_rowNumber", row.rowNumber());
 
-                Lead saved = ingestionService.ingestIsolated(
-                        new LeadIngestionRecord(
-                                fullName,
-                                phone,
-                                email,
-                                LeadSource.CSV_IMPORT,
-                                externalId,
-                                campaign,
-                                propertyType,
-                                region,
-                                budgetMin,
-                                budgetMax,
-                                rawPayload
-                        ),
-                        actor
+                LeadIngestionRecord record = new LeadIngestionRecord(
+                        fullName,
+                        phone,
+                        email,
+                        LeadSource.CSV_IMPORT,
+                        externalId,
+                        campaign,
+                        propertyType,
+                        region,
+                        budgetMin,
+                        budgetMax,
+                        rawPayload
                 );
-                createdIds.add(saved.getId());
-                if (saved.getDuplicateStatus() == DuplicateStatus.PENDING_REVIEW) {
-                    flaggedDuplicates++;
+
+                if (reprocessMode) {
+                    LeadIngestionService.ReprocessOutcome outcome = ingestionService.reprocessIsolated(record, actor);
+                    switch (outcome.action()) {
+                        case CREATED -> {
+                            createdIds.add(outcome.lead().getId());
+                            if (outcome.lead().getDuplicateStatus() == DuplicateStatus.PENDING_REVIEW) {
+                                flaggedDuplicates++;
+                            }
+                        }
+                        case UPDATED -> updatedCount++;
+                        case SKIPPED -> skippedCount++;
+                    }
+                } else {
+                    Lead saved = ingestionService.ingestIsolated(record, actor);
+                    createdIds.add(saved.getId());
+                    if (saved.getDuplicateStatus() == DuplicateStatus.PENDING_REVIEW) {
+                        flaggedDuplicates++;
+                    }
                 }
             } catch (Exception ex) {
                 errors.add(new ImportReport.RowError(row.rowNumber(), ex.getMessage()));
@@ -120,6 +136,8 @@ public class SpreadsheetImportService {
                 LeadSource.CSV_IMPORT,
                 sheet.rows().size(),
                 createdIds.size(),
+                updatedCount,
+                skippedCount,
                 flaggedDuplicates,
                 errors.size(),
                 createdIds,

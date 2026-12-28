@@ -108,6 +108,8 @@ public class XmlPortalImportService {
                 LeadSource.XML_FEED,
                 items.size(),
                 createdIds.size(),
+                0,
+                0,
                 flaggedDuplicates,
                 errors.size(),
                 createdIds,

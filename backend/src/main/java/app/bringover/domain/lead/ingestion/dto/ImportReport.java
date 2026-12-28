@@ -8,6 +8,8 @@ public record ImportReport(
         LeadSource source,
         int totalRows,
         int createdCount,
+        int updatedCount,
+        int skippedCount,
         int flaggedDuplicateCount,
         int errorCount,
         List<Long> createdLeadIds,

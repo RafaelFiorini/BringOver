@@ -13,6 +13,8 @@ import app.bringover.domain.lead.timeline.InteractionType;
 import app.bringover.domain.lead.timeline.TimelineService;
 import app.bringover.domain.user.User;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -25,6 +27,13 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class LeadIngestionService {
+
+    public enum ReprocessAction {
+        CREATED, UPDATED, SKIPPED
+    }
+
+    public record ReprocessOutcome(ReprocessAction action, Lead lead) {
+    }
 
     private final LeadRepository leadRepository;
     private final PhoneNormalizer phoneNormalizer;
@@ -49,6 +58,76 @@ public class LeadIngestionService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Lead ingestIsolated(LeadIngestionRecord input, User actor) {
         return ingest(input, actor);
+    }
+
+    /**
+     * Reprocess mode: if a lead with the same normalized phone already exists, never duplicates it;
+     * instead enriches missing fields (email, region, propertyInterestType, campaign, budget, externalId)
+     * and returns UPDATED or SKIPPED. Otherwise creates a new lead normally.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ReprocessOutcome reprocessIsolated(LeadIngestionRecord input, User actor) {
+        String name = trimToNull(input.fullName());
+        if (name == null) {
+            throw new IllegalArgumentException("Nome é obrigatório.");
+        }
+        String phoneE164 = phoneNormalizer.toE164(input.phone());
+        validateBudgetRange(input.budgetMin(), input.budgetMax());
+
+        List<Lead> existingList = leadRepository.findAllByPhoneE164OrderByCreatedAtDesc(phoneE164);
+        if (existingList.isEmpty()) {
+            return new ReprocessOutcome(ReprocessAction.CREATED, ingest(input, actor));
+        }
+
+        Lead existing = existingList.get(0);
+        List<String> enrichedFields = new ArrayList<>();
+
+        String email = normalizeEmail(input.email());
+        if (existing.getEmail() == null && email != null) {
+            existing.setEmail(email);
+            enrichedFields.add("e-mail");
+        }
+        String campaign = truncate(trimToNull(input.campaignName()), 150);
+        if (existing.getCampaignName() == null && campaign != null) {
+            existing.setCampaignName(campaign);
+            enrichedFields.add("campanha");
+        }
+        String property = truncate(trimToNull(input.propertyInterestType()), 100);
+        if (existing.getPropertyInterestType() == null && property != null) {
+            existing.setPropertyInterestType(property);
+            enrichedFields.add("tipo de imóvel");
+        }
+        String region = truncate(trimToNull(input.targetRegion()), 100);
+        if (existing.getTargetRegion() == null && region != null) {
+            existing.setTargetRegion(region);
+            enrichedFields.add("região");
+        }
+        if (existing.getBudgetMin() == null && input.budgetMin() != null) {
+            existing.setBudgetMin(input.budgetMin());
+            enrichedFields.add("orçamento mín.");
+        }
+        if (existing.getBudgetMax() == null && input.budgetMax() != null) {
+            existing.setBudgetMax(input.budgetMax());
+            enrichedFields.add("orçamento máx.");
+        }
+        String externalId = truncate(trimToNull(input.externalId()), 100);
+        if (existing.getExternalId() == null && externalId != null) {
+            existing.setExternalId(externalId);
+            enrichedFields.add("id externo");
+        }
+
+        if (enrichedFields.isEmpty()) {
+            return new ReprocessOutcome(ReprocessAction.SKIPPED, existing);
+        }
+
+        Lead saved = leadRepository.save(existing);
+        timeline.record(
+                saved,
+                actor,
+                InteractionType.UPDATED,
+                "Lead enriquecido via reprocessamento de planilha (" + String.join(", ", enrichedFields) + ")."
+        );
+        return new ReprocessOutcome(ReprocessAction.UPDATED, saved);
     }
 
     @Transactional

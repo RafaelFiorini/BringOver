@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw, RotateCcw, SkipForward, XCircle } from 'lucide-react';
 import type { ImportReport } from './importApi';
 
 interface ImportReportCardProps {
@@ -34,26 +34,38 @@ export function ImportReportCard({ report, onReset }: ImportReportCardProps) {
       </div>
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
           <div className="text-xs text-slate-500">Total processado</div>
           <div className="text-2xl font-bold text-slate-900 mt-1">{report.totalRows}</div>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
           <div className="flex items-center gap-1 text-xs text-emerald-700 font-medium">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Leads criados
+            <CheckCircle2 className="h-3.5 w-3.5" /> Criados
           </div>
           <div className="text-2xl font-bold text-emerald-800 mt-1">{report.createdCount}</div>
         </div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5">
+          <div className="flex items-center gap-1 text-xs text-indigo-700 font-medium">
+            <RefreshCw className="h-3.5 w-3.5" /> Atualizados
+          </div>
+          <div className="text-2xl font-bold text-indigo-800 mt-1">{report.updatedCount ?? 0}</div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-100 p-3.5">
+          <div className="flex items-center gap-1 text-xs text-slate-600 font-medium">
+            <SkipForward className="h-3.5 w-3.5" /> Ignorados
+          </div>
+          <div className="text-2xl font-bold text-slate-700 mt-1">{report.skippedCount ?? 0}</div>
+        </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
           <div className="flex items-center gap-1 text-xs text-amber-800 font-medium">
-            <AlertTriangle className="h-3.5 w-3.5" /> Com duplicidade
+            <AlertTriangle className="h-3.5 w-3.5" /> Duplicidade
           </div>
           <div className="text-2xl font-bold text-amber-900 mt-1">{report.flaggedDuplicateCount}</div>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5">
           <div className="flex items-center gap-1 text-xs text-rose-700 font-medium">
-            <XCircle className="h-3.5 w-3.5" /> Linhas com erro
+            <XCircle className="h-3.5 w-3.5" /> Erros
           </div>
           <div className="text-2xl font-bold text-rose-800 mt-1">{report.errorCount}</div>
         </div>

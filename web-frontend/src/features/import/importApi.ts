@@ -12,6 +12,7 @@ export interface SpreadsheetColumnMapping {
   budgetMaxColumn: string | null;
   externalIdColumn: string | null;
   defaultCampaignName: string | null;
+  reprocessMode?: boolean;
 }
 
 export interface SpreadsheetPreviewResponse {
@@ -33,6 +34,8 @@ export interface ImportReport {
   source: LeadSource;
   totalRows: number;
   createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
   flaggedDuplicateCount: number;
   errorCount: number;
   createdLeadIds: number[];

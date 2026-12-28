@@ -75,7 +75,7 @@ public class SpreadsheetParser {
         String externalId = findHeader(headers, "id externo", "codigo", "external_id", "ref", "referencia");
 
         return new SpreadsheetColumnMapping(
-                fullName, phone, email, campaign, property, region, budgetMin, budgetMax, externalId, null
+                fullName, phone, email, campaign, property, region, budgetMin, budgetMax, externalId, null, Boolean.FALSE
         );
     }
 

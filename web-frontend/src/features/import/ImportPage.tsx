@@ -33,6 +33,7 @@ const EMPTY_MAPPING: SpreadsheetColumnMapping = {
   budgetMaxColumn: null,
   externalIdColumn: null,
   defaultCampaignName: null,
+  reprocessMode: false,
 };
 
 export function ImportPage() {
@@ -280,7 +281,7 @@ export function ImportPage() {
                     ['campaignColumn', 'Campanha (opcional)'],
                     ['budgetMinColumn', 'Orçamento Mín (opcional)'],
                     ['budgetMaxColumn', 'Orçamento Máx / Valor (opcional)'],
-                  ] as [keyof SpreadsheetColumnMapping, string][]
+                  ] as [Exclude<keyof SpreadsheetColumnMapping, 'reprocessMode'>, string][]
                 ).map(([field, label]) => (
                   <div key={field}>
                     <label className="block text-xs font-medium text-slate-600 mb-1">{label}</label>
@@ -312,6 +313,28 @@ export function ImportPage() {
                   className="w-full sm:w-96 px-3 py-2 rounded-lg border border-slate-300 text-xs"
                 />
               </div>
+
+              {/* Reprocess Mode Toggle */}
+              <label className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(mapping.reprocessMode)}
+                  onChange={(e) =>
+                    setMapping((prev) => ({ ...prev, reprocessMode: e.target.checked }))
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                />
+                <div className="text-xs">
+                  <div className="font-bold text-slate-900">
+                    Modo reprocessamento (não duplicar registros já existentes)
+                  </div>
+                  <p className="text-slate-600 mt-0.5">
+                    Marque ao subir a mesma planilha novamente (ex.: para importar outra coluna como E-mail/Região ou
+                    resgatar linhas que deram erro). Leads cujo telefone já existe serão apenas{' '}
+                    <strong>enriquecidos nos campos vazios</strong> ou <strong>ignorados</strong>, sem criar duplicados.
+                  </p>
+                </div>
+              </label>
 
               {/* Sample Table */}
               <div className="space-y-2 pt-2">

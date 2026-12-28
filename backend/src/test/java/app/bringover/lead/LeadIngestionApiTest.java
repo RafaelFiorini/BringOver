@@ -283,6 +283,34 @@ class LeadIngestionApiTest {
 
         assertThat(leadRepository.findAllByPhoneE164OrderByCreatedAtDesc("+5547992932102")).hasSize(1);
         assertThat(leadRepository.findAllByPhoneE164OrderByCreatedAtDesc("+554734657951")).hasSize(1);
+
+        // Reprocess the same file with EMAIL column + 1 new row -> enriches existing, skips unchanged, creates only the new one
+        String reprocessCsv = """
+                NOME;CIDADE;FONE 1;FONE 5;EMAIL
+                SANDRA CRISTINI;BRUSQUE;NULL;47992932102.0;sandra@email.com
+                CESAR SENEN;JOINVILLE;4734657951.0;NULL;NULL
+                NOVO LEAD;BLUMENAU;NULL;47999112233.0;novo@email.com
+                """;
+        MockMultipartFile reprocessFile = new MockMultipartFile(
+                "file", "Lista MABREM.csv", "text/csv", reprocessCsv.getBytes(StandardCharsets.UTF_8)
+        );
+        String reprocessMapping = """
+                {"fullNameColumn":"NOME","phoneColumn":"FONE 5","targetRegionColumn":"CIDADE","emailColumn":"EMAIL","reprocessMode":true}
+                """;
+
+        mvc.perform(multipart("/api/leads/import/spreadsheet")
+                        .file(reprocessFile)
+                        .param("mapping", reprocessMapping)
+                        .header("Authorization", bearer(manager)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdCount").value(1))
+                .andExpect(jsonPath("$.updatedCount").value(1))
+                .andExpect(jsonPath("$.skippedCount").value(1))
+                .andExpect(jsonPath("$.errorCount").value(0));
+
+        var sandraLeads = leadRepository.findAllByPhoneE164OrderByCreatedAtDesc("+5547992932102");
+        assertThat(sandraLeads).hasSize(1);
+        assertThat(sandraLeads.get(0).getEmail()).isEqualTo("sandra@email.com");
     }
 
     private byte[] buildWorkbook(Workbook wb) throws Exception {

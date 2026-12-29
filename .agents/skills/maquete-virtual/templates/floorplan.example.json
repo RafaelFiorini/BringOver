@@ -1,0 +1,88 @@
+{
+  "name": "Residencial Exemplo — Apto 402 (78 m²)",
+  "ceilingHeight": 2.70,
+  "rooms": [
+    { "name": "Sala / Estar", "origin": [0.0, 0.0], "size": [4.2, 4.0], "floorMaterial": "porcelain" },
+    { "name": "Sacada Gourmet", "origin": [0.0, 4.0], "size": [4.2, 1.5], "floorMaterial": "balcony" },
+    { "name": "Cozinha", "origin": [4.2, 0.0], "size": [2.6, 3.0], "floorMaterial": "wet" },
+    { "name": "Suíte Master", "origin": [4.2, 3.0], "size": [3.4, 3.2], "floorMaterial": "wood" }
+  ],
+  "walls": [
+    {
+      "start": [0.0, 0.0],
+      "end": [6.8, 0.0],
+      "thickness": 0.15,
+      "openings": [
+        { "type": "door", "offset": 0.8, "width": 0.9, "sillHeight": 0.0, "headHeight": 2.15 }
+      ]
+    },
+    {
+      "start": [0.0, 0.0],
+      "end": [0.0, 5.5],
+      "thickness": 0.15,
+      "openings": []
+    },
+    {
+      "start": [0.0, 4.0],
+      "end": [4.2, 4.0],
+      "thickness": 0.12,
+      "openings": [
+        { "type": "balcony_door", "offset": 0.5, "width": 3.0, "sillHeight": 0.0, "headHeight": 2.20 }
+      ]
+    },
+    {
+      "start": [0.0, 5.5],
+      "end": [4.2, 5.5],
+      "thickness": 0.10,
+      "height": 1.10,
+      "openings": []
+    },
+    {
+      "start": [4.2, 0.0],
+      "end": [4.2, 6.2],
+      "thickness": 0.10,
+      "openings": [
+        { "type": "door", "offset": 3.4, "width": 0.8, "sillHeight": 0.0, "headHeight": 2.10 }
+      ]
+    },
+    {
+      "start": [4.2, 6.2],
+      "end": [7.6, 6.2],
+      "thickness": 0.15,
+      "openings": [
+        { "type": "window", "offset": 0.9, "width": 1.6, "sillHeight": 1.0, "headHeight": 2.15 }
+      ]
+    },
+    {
+      "start": [7.6, 3.0],
+      "end": [7.6, 6.2],
+      "thickness": 0.15,
+      "openings": []
+    },
+    {
+      "start": [6.8, 0.0],
+      "end": [6.8, 3.0],
+      "thickness": 0.15,
+      "openings": []
+    }
+  ],
+  "furniture": [
+    { "type": "sofa", "position": [2.1, 1.4, 0.0], "size": [2.2, 0.9, 0.8], "rotationDeg": 0 },
+    { "type": "bed", "position": [6.0, 4.6, 0.0], "size": [1.8, 2.0, 0.55], "rotationDeg": 0 }
+  ],
+  "views": [
+    {
+      "label": "Vista da Sacada",
+      "image": "inputs/vista-sacada.jpg",
+      "position": [2.1, 11.5, 2.2],
+      "width": 16.0,
+      "height": 7.5,
+      "rotationDeg": 0
+    }
+  ],
+  "hotspots": [
+    { "id": "sala", "label": "Sala de Estar", "position": [2.1, 1.8, 1.6], "lookAt": [2.1, 5.5, 1.5] },
+    { "id": "sacada", "label": "Sacada (Vista Real)", "position": [2.1, 4.7, 1.6], "lookAt": [2.1, 11.5, 1.8] },
+    { "id": "suite", "label": "Suíte Master", "position": [5.5, 4.2, 1.6], "lookAt": [5.8, 6.2, 1.5] }
+  ]
+}

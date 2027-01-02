@@ -22,6 +22,7 @@
       "start": [0.0, 1.05],
       "end": [0.0, 7.10],
       "thickness": 0.15,
+      "material": "wall_accent",
       "openings": []
     },
     {
@@ -29,7 +30,7 @@
       "end": [3.25, 7.10],
       "thickness": 0.15,
       "openings": [
-        { "type": "window", "offset": 0.70, "width": 1.85, "sillHeight": 1.00, "headHeight": 2.25 }
+        { "type": "window", "offset": 0.65, "width": 1.95, "sillHeight": 0.95, "headHeight": 2.30 }
       ]
     },
     {
@@ -43,8 +44,8 @@
       "end": [9.25, 6.35],
       "thickness": 0.15,
       "openings": [
-        { "type": "window", "offset": 0.70, "width": 1.60, "sillHeight": 1.00, "headHeight": 2.25 },
-        { "type": "window", "offset": 3.70, "width": 1.60, "sillHeight": 1.00, "headHeight": 2.25 }
+        { "type": "window", "offset": 0.65, "width": 1.70, "sillHeight": 0.95, "headHeight": 2.30 },
+        { "type": "window", "offset": 3.65, "width": 1.70, "sillHeight": 0.95, "headHeight": 2.30 }
       ]
     },
     {
@@ -52,8 +53,8 @@
       "end": [14.25, 6.35],
       "thickness": 0.15,
       "openings": [
-        { "type": "window", "offset": 0.25, "width": 1.00, "sillHeight": 1.10, "headHeight": 2.25 },
-        { "type": "window", "offset": 2.30, "width": 1.40, "sillHeight": 1.15, "headHeight": 2.25 }
+        { "type": "window", "offset": 0.25, "width": 1.00, "sillHeight": 1.10, "headHeight": 2.30 },
+        { "type": "window", "offset": 2.15, "width": 1.65, "sillHeight": 1.10, "headHeight": 2.30 }
       ]
     },
     {
@@ -84,6 +85,7 @@
       "start": [7.97, 0.0],
       "end": [16.75, 0.0],
       "thickness": 0.15,
+      "material": "wall_accent",
       "openings": []
     },
     {
@@ -189,44 +191,48 @@
   ],
   "furniture": [
     { "type": "bed_master", "position": [1.15, 5.65, 0.0], "size": [2.00, 1.80, 0.55], "rotationDeg": 0 },
-    { "type": "closet_master", "position": [0.35, 3.60, 0.0], "size": [0.55, 2.00, 2.40], "rotationDeg": 0 },
-    { "type": "bed_dorm1", "position": [4.35, 5.75, 0.0], "size": [1.90, 1.10, 0.50], "rotationDeg": 0 },
-    { "type": "bed_dorm2", "position": [8.15, 5.75, 0.0], "size": [1.90, 1.10, 0.50], "rotationDeg": 0 },
+    { "type": "closet_master", "position": [0.35, 3.55, 0.0], "size": [0.55, 2.00, 2.40], "rotationDeg": 0 },
+    { "type": "bed_dorm1", "position": [4.35, 5.60, 0.0], "size": [1.90, 1.15, 0.50], "rotationDeg": 0 },
+    { "type": "closet_dorm1", "position": [4.35, 3.72, 0.0], "size": [1.80, 0.50, 2.40], "rotationDeg": 0 },
+    { "type": "bed_dorm2", "position": [8.10, 5.60, 0.0], "size": [1.90, 1.15, 0.50], "rotationDeg": 180 },
+    { "type": "closet_dorm2", "position": [8.10, 3.72, 0.0], "size": [1.80, 0.50, 2.40], "rotationDeg": 0 },
+    { "type": "bathroom_suite", "position": [1.45, 1.72, 0.0], "size": [2.50, 1.15, 0.90], "rotationDeg": 0 },
+    { "type": "bathroom_social", "position": [5.55, 1.72, 0.0], "size": [2.40, 1.15, 0.90], "rotationDeg": 180 },
     { "type": "sofa_L", "position": [9.60, 0.65, 0.0], "size": [2.80, 1.00, 0.80], "rotationDeg": 0 },
-    { "type": "tv_panel", "position": [9.60, 3.20, 0.0], "size": [2.40, 0.35, 0.55], "rotationDeg": 0 },
-    { "type": "dining_table", "position": [12.75, 2.10, 0.0], "size": [1.20, 2.20, 0.76], "rotationDeg": 0 },
-    { "type": "kitchen_counter", "position": [12.30, 5.95, 0.0], "size": [2.80, 0.65, 0.90], "rotationDeg": 0 },
-    { "type": "kitchen_island", "position": [12.85, 4.70, 0.0], "size": [1.60, 0.65, 0.90], "rotationDeg": 0 },
-    { "type": "balcony_table", "position": [15.50, 3.20, 0.0], "size": [1.30, 1.30, 0.75], "rotationDeg": 0 },
+    { "type": "tv_panel", "position": [9.60, 3.22, 0.0], "size": [2.30, 0.35, 0.55], "rotationDeg": 0 },
+    { "type": "dining_table", "position": [12.75, 2.05, 0.0], "size": [1.15, 2.15, 0.76], "rotationDeg": 0 },
+    { "type": "kitchen_counter", "position": [12.25, 5.95, 0.0], "size": [2.75, 0.65, 0.90], "rotationDeg": 0 },
+    { "type": "kitchen_island", "position": [12.70, 4.70, 0.0], "size": [1.70, 0.65, 0.90], "rotationDeg": 0 },
+    { "type": "balcony_table", "position": [15.50, 3.25, 0.0], "size": [1.30, 1.30, 0.75], "rotationDeg": 0 },
     { "type": "balcony_armchair_1", "position": [14.95, 5.65, 0.0], "size": [0.80, 0.80, 0.75], "rotationDeg": 0 },
     { "type": "balcony_armchair_2", "position": [16.05, 5.65, 0.0], "size": [0.80, 0.80, 0.75], "rotationDeg": 0 },
-    { "type": "churrasqueira_bancada", "position": [15.50, 0.40, 0.0], "size": [2.30, 0.70, 0.95], "rotationDeg": 0 }
+    { "type": "churrasqueira_bancada", "position": [15.50, 0.42, 0.0], "size": [2.30, 0.68, 0.95], "rotationDeg": 0 }
   ],
   "views": [
     {
       "label": "Vista Mar Frontal (Sacada)",
       "image": "inputs/vista-mar-frontal.jpg",
-      "position": [22.5, 3.2, 2.2],
-      "width": 16.0,
-      "height": 10.0,
-      "rotationDeg": 90
+      "position": [23.0, 3.5, 2.4],
+      "width": 24.0,
+      "height": 15.0,
+      "rotationDeg": -90
     },
     {
-      "label": "Vista Orla Lateral (Norte)",
+      "label": "Vista Orla Completa (Janelas e Sacada)",
       "image": "inputs/vista-orla-lateral.jpg",
-      "position": [15.5, 13.0, 2.2],
-      "width": 16.0,
-      "height": 10.0,
+      "position": [11.0, 14.0, 2.4],
+      "width": 30.0,
+      "height": 15.0,
       "rotationDeg": 0
     }
   ],
   "hotspots": [
-    { "id": "living", "label": "Living Integrado", "position": [9.8, 1.8, 1.6], "lookAt": [15.5, 3.2, 1.5] },
-    { "id": "jantar-cozinha", "label": "Cozinha & Jantar", "position": [12.5, 4.0, 1.6], "lookAt": [15.5, 3.5, 1.5] },
-    { "id": "sacada-mar", "label": "Sacada Gourmet (Vista Mar)", "position": [15.4, 3.6, 1.6], "lookAt": [22.5, 3.2, 1.8] },
-    { "id": "sacada-orla", "label": "Sacada (Vista Orla)", "position": [15.4, 4.8, 1.6], "lookAt": [15.5, 13.0, 1.8] },
-    { "id": "suite-master", "label": "Suíte Master", "position": [2.2, 4.8, 1.6], "lookAt": [1.5, 7.1, 1.5] },
-    { "id": "dormitorio-1", "label": "Dormitório 1", "position": [4.8, 4.5, 1.6], "lookAt": [4.8, 6.35, 1.5] },
-    { "id": "dormitorio-2", "label": "Dormitório 2", "position": [7.8, 4.5, 1.6], "lookAt": [7.8, 6.35, 1.5] }
+    { "id": "living", "label": "Living Integrado", "position": [9.8, 1.8, 1.6], "lookAt": [16.0, 3.2, 1.5] },
+    { "id": "jantar-cozinha", "label": "Cozinha & Jantar", "position": [12.3, 4.1, 1.6], "lookAt": [16.0, 3.4, 1.5] },
+    { "id": "sacada-mar", "label": "Sacada Gourmet (Vista Mar)", "position": [15.4, 3.6, 1.6], "lookAt": [23.0, 3.4, 1.8] },
+    { "id": "sacada-orla", "label": "Sacada (Vista Orla)", "position": [15.4, 4.8, 1.6], "lookAt": [15.5, 14.0, 1.8] },
+    { "id": "suite-master", "label": "Suíte Master", "position": [2.2, 4.8, 1.6], "lookAt": [1.8, 14.0, 1.6] },
+    { "id": "dormitorio-1", "label": "Dormitório 1", "position": [4.8, 4.5, 1.6], "lookAt": [4.8, 14.0, 1.6] },
+    { "id": "dormitorio-2", "label": "Dormitório 2", "position": [7.8, 4.5, 1.6], "lookAt": [7.8, 14.0, 1.6] }
   ]
 }

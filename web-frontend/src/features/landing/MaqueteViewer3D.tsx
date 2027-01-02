@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Box, Eye, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 
 interface CameraHotspot {
@@ -58,9 +59,7 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
           setHotspots(data.hotspots);
         }
       })
-      .catch(() => {
-        // Optional metadata; viewer still works in dollhouse mode
-      });
+      .catch(() => {});
   }, [camerasUrl]);
 
   useEffect(() => {
@@ -71,10 +70,10 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
     const height = host.clientHeight || 520;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#dbeafe');
-    scene.fog = new THREE.Fog('#dbeafe', 38, 85);
+    scene.background = new THREE.Color('#c8e2f8');
+    scene.fog = new THREE.Fog('#c8e2f8', 42, 95);
 
-    const camera = new THREE.PerspectiveCamera(52, width / height, 0.1, 150);
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 160);
     camera.position.copy(defaultDollhouseRef.current.pos);
     cameraRef.current = camera;
 
@@ -82,39 +81,63 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
+
+    // Subtle realistic environment reflections for marble, glass and stainless steel
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.minDistance = 0.25;
-    controls.maxDistance = 35;
+    controls.maxDistance = 36;
     controls.target.copy(defaultDollhouseRef.current.target);
     controlsRef.current = controls;
 
-    // Cancel camera tween if user manually interacts
     const onControlStart = () => {
       animGoalRef.current = null;
     };
     controls.addEventListener('start', onControlStart);
 
-    // Architectural lighting
-    const hemiLight = new THREE.HemisphereLight('#f8fafc', '#cbd5e1', 1.15);
+    // Architectural daylight + soft shadows
+    const hemiLight = new THREE.HemisphereLight('#f8fafc', '#d6cfc4', 0.85);
     hemiLight.position.set(0, 20, 0);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight('#fffbeb', 1.4);
-    sunLight.position.set(14, 18, 10);
+    const sunLight = new THREE.DirectionalLight('#fff7e8', 1.65);
+    sunLight.position.set(16, 19, 12);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 55;
+    sunLight.shadow.camera.left = -18;
+    sunLight.shadow.camera.right = 18;
+    sunLight.shadow.camera.top = 18;
+    sunLight.shadow.camera.bottom = -18;
+    sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    const fillLight = new THREE.DirectionalLight('#e0f2fe', 0.55);
-    fillLight.position.set(-10, 10, -12);
-    scene.add(fillLight);
+    // Warm interior accent lights for depth & cozy architectural feel
+    const livingLight = new THREE.PointLight('#fff1d6', 2.4, 14, 1.4);
+    livingLight.position.set(11.5, 2.45, -2.5);
+    scene.add(livingLight);
 
-    // Load GLB
+    const suiteLight = new THREE.PointLight('#fff1d6', 1.8, 10, 1.4);
+    suiteLight.position.set(2.0, 2.45, -5.0);
+    scene.add(suiteLight);
+
+    const dormsLight = new THREE.PointLight('#fff1d6', 1.6, 11, 1.4);
+    dormsLight.position.set(6.2, 2.45, -4.8);
+    scene.add(dormsLight);
+
     const loader = new GLTFLoader();
     setLoading(true);
     setError(null);
@@ -125,19 +148,32 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
         const root = gltf.scene;
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
-            const mat = obj.material;
-            if (obj.name.startsWith('ViewBackdrop') && mat) {
+            const isBackdrop = obj.name.startsWith('ViewBackdrop');
+            const isGlass = obj.name.startsWith('Glass');
+
+            if (isBackdrop) {
+              // FrontSide faces inward toward the apartment: visible through every window/balcony,
+              // automatically transparent from behind when orbiting outside in Dollhouse mode!
+              const mat = obj.material;
               if (Array.isArray(mat)) {
-                mat.forEach((m) => (m.side = THREE.DoubleSide));
-              } else {
-                mat.side = THREE.DoubleSide;
+                mat.forEach((m) => (m.side = THREE.FrontSide));
+              } else if (mat) {
+                mat.side = THREE.FrontSide;
               }
+              obj.castShadow = false;
+              obj.receiveShadow = false;
+            } else if (isGlass) {
+              obj.castShadow = false;
+              obj.receiveShadow = false;
+            } else {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
             }
           }
         });
         scene.add(root);
 
-        // Compute apartment bounding box excluding exterior ViewBackdrop planes for clean framing
+        // Compute apartment bounding box excluding exterior ViewBackdrop planes
         const box = new THREE.Box3();
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh && !obj.name.startsWith('ViewBackdrop')) {
@@ -150,9 +186,9 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
           const size = box.getSize(new THREE.Vector3());
           const maxDim = Math.max(size.x, size.z);
           const pos = new THREE.Vector3(
-            center.x + maxDim * 0.25,
-            maxDim * 0.72,
-            center.z + maxDim * 0.85,
+            center.x - maxDim * 0.12,
+            maxDim * 0.68,
+            center.z + maxDim * 0.82,
           );
           defaultDollhouseRef.current = { pos, target: new THREE.Vector3(center.x, 0.8, center.z) };
           camera.position.copy(pos);
@@ -169,7 +205,6 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
       },
     );
 
-    // Animation loop
     let frameId = 0;
     const animate = () => {
       frameId = requestAnimationFrame(animate);
@@ -190,7 +225,6 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
     };
     animate();
 
-    // Responsive resize
     const resizeObserver = new ResizeObserver(() => {
       if (!host) return;
       const w = host.clientWidth;
@@ -208,6 +242,8 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
       resizeObserver.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
     };
   }, [glbUrl]);
@@ -228,7 +264,6 @@ export function MaqueteViewer3D({ glbUrl, camerasUrl }: MaqueteViewer3DProps) {
     setActiveMode(hs.id);
     const eyePos = blenderToThree(hs.position);
     const rawLook = blenderToThree(hs.lookAt);
-    // Keep orbit target 0.45m in front of camera so dragging looks around naturally in 1st person
     const dir = rawLook.clone().sub(eyePos).normalize();
     const orbitTarget = eyePos.clone().add(dir.multiplyScalar(0.45));
 

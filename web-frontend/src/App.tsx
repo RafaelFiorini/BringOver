@@ -11,12 +11,14 @@ import { UsersPage } from './features/users/UsersPage';
 import { DashboardPage } from './features/analytics/DashboardPage';
 import { ReportsPage } from './features/analytics/ReportsPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { PropertyLandingPage } from './features/landing/PropertyLandingPage';
 
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/change-password" element={<ForceChangePasswordPage />} />
+      <Route path="/imovel/:slug" element={<PropertyLandingPage />} />
 
       <Route
         element={

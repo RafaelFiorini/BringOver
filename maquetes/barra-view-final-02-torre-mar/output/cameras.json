@@ -1,0 +1,104 @@
+{
+  "name": "Barra View Residences — Final 02 Torre Mar (Santer)",
+  "ceilingHeight": 2.75,
+  "hotspots": [
+    {
+      "id": "living",
+      "label": "Living Integrado",
+      "position": [
+        9.8,
+        1.8,
+        1.6
+      ],
+      "lookAt": [
+        15.5,
+        3.2,
+        1.5
+      ]
+    },
+    {
+      "id": "jantar-cozinha",
+      "label": "Cozinha & Jantar",
+      "position": [
+        12.5,
+        4.0,
+        1.6
+      ],
+      "lookAt": [
+        15.5,
+        3.5,
+        1.5
+      ]
+    },
+    {
+      "id": "sacada-mar",
+      "label": "Sacada Gourmet (Vista Mar)",
+      "position": [
+        15.4,
+        3.6,
+        1.6
+      ],
+      "lookAt": [
+        22.5,
+        3.2,
+        1.8
+      ]
+    },
+    {
+      "id": "sacada-orla",
+      "label": "Sacada (Vista Orla)",
+      "position": [
+        15.4,
+        4.8,
+        1.6
+      ],
+      "lookAt": [
+        15.5,
+        13.0,
+        1.8
+      ]
+    },
+    {
+      "id": "suite-master",
+      "label": "Suíte Master",
+      "position": [
+        2.2,
+        4.8,
+        1.6
+      ],
+      "lookAt": [
+        1.5,
+        7.1,
+        1.5
+      ]
+    },
+    {
+      "id": "dormitorio-1",
+      "label": "Dormitório 1",
+      "position": [
+        4.8,
+        4.5,
+        1.6
+      ],
+      "lookAt": [
+        4.8,
+        6.35,
+        1.5
+      ]
+    },
+    {
+      "id": "dormitorio-2",
+      "label": "Dormitório 2",
+      "position": [
+        7.8,
+        4.5,
+        1.6
+      ],
+      "lookAt": [
+        7.8,
+        6.35,
+        1.5
+      ]
+    }
+  ]
+}

@@ -11,7 +11,7 @@ description: >-
 Use esta skill quando o usuário quiser criar uma **maquete virtual navegável** de um imóvel (apartamento na planta ou em construção) para usar em uma **Landing Page de campanha** do BringOver CRM.
 
 ## Pré-requisitos e Restrições do Ambiente
-- **Zero instalações locais no Windows:** o Blender roda 100% headless via Docker (`nytimes/blender:4.0-cpu` ou imagem Blender Linux com `blender --background --python ...`).
+- **Zero instalações locais no Windows:** o Blender roda 100% headless via Docker (`nytimes/blender:latest` ou imagem Blender Linux com `blender --background --python ...`).
 - Todos os arquivos gerados para um imóvel ficam organizados em:
   `maquetes/<slug-do-imovel>/`
   - `inputs/` — planta baixa original (PNG/JPG/PDF), fotos reais das vistas (`vista-sacada.jpg`, etc.)
@@ -53,7 +53,7 @@ Peça ao usuário (caso ainda não tenha enviado):
 ### Passo 4 — Gerar Maquete 3D `.glb` no Blender Headless (Docker)
 Execute o script [build_maquete.py](./scripts/build_maquete.py) dentro do container Docker do Blender:
 ```powershell
-docker run --rm -v "${PWD}:/work" -w /work nytimes/blender:4.0-cpu `
+docker run --rm -v "${PWD}:/work" -w /work nytimes/blender:latest `
   blender --background --python .agents/skills/maquete-virtual/scripts/build_maquete.py -- `
   /work/maquetes/<slug>/floorplan.json /work/maquetes/<slug>/output/<slug>.glb
 ```

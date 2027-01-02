@@ -49,7 +49,17 @@ public class PublicLeadController {
         if (apiKey == null || !MessageDigest.isEqual(apiKey.getBytes(StandardCharsets.UTF_8), expectedApiKey)) {
             throw new BadCredentialsException("Invalid or missing API key.");
         }
+        return ingestPublicForm(req);
+    }
 
+    @Operation(summary = "Capture a lead from a built-in BringOver property landing page (/imovel/:slug)")
+    @PostMapping("/landing-page")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WebFormLeadResponse captureLandingPage(@Valid @RequestBody WebFormLeadRequest req) {
+        return ingestPublicForm(req);
+    }
+
+    private WebFormLeadResponse ingestPublicForm(WebFormLeadRequest req) {
         Map<String, Object> raw = new LinkedHashMap<>();
         raw.put("fullName", req.fullName());
         raw.put("phone", req.phone());
